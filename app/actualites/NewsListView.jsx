@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useT } from "../../components/LangProvider";
 import NewsCard from "../../components/NewsCard";
-import AdSlot, { AD_SLOTS } from "../../components/AdSlot";
+import AdSlot from "../../components/AdSlot";
 import { NEWS_CATEGORIES } from "../../lib/news-seed";
 
 export default function NewsListView({ news }) {
@@ -34,7 +34,7 @@ export default function NewsListView({ news }) {
 
       {rest.length > 3 && (
         <>
-          <AdSlot slot={AD_SLOTS.list} className="mt-8" />
+          <AdSlot name="list" className="mt-8" />
           <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {rest.slice(3).map((n) => <div key={n.slug} className="card"><NewsCard n={n} /></div>)}
           </div>

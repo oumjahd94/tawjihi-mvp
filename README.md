@@ -49,11 +49,18 @@ Tout se fait depuis **`/admin`** (en français), sans toucher au code :
 - `/api/alerts` chaque matin : alertes WhatsApp (ouverture, J-7, veille) aux élèves qui suivent l'école et ont activé les alertes.
 - Ajoute la variable **`CRON_SECRET`** sur Vercel (une longue chaîne aléatoire) : sans elle, ces tâches refusent de s'exécuter. Les alertes demandent en plus `SUPABASE_SERVICE_ROLE_KEY`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE`.
 
-## Google AdSense
-1. Mets le site en ligne sur ton domaine (ex. maslaki.ma) avec les pages légales complétées.
-2. Inscris le site sur adsense.google.com. Une fois accepté, renseigne `NEXT_PUBLIC_ADSENSE_CLIENT` (ca-pub-…) et les 3 IDs d'emplacements dans Vercel.
-3. `/ads.txt` est généré automatiquement.
-4. Dans AdSense > Confidentialité et messages, active le message de consentement (obligatoire pour les visiteurs d'Europe).
+## Google AdSense (revenus publicitaires)
+Tout se règle dans **/admin > Réglages > Publicité**, sans redéploiement. Les variables `NEXT_PUBLIC_ADSENSE_*` de Vercel restent possibles en secours.
+1. Mets le site sur **ton propre domaine** (ex. maslaki.ma). AdSense refuse les adresses en `.vercel.app`.
+2. Complète les informations légales (Réglages).
+3. Inscris-toi sur adsense.google.com, puis colle ton **ID éditeur** (`ca-pub-…`) dans Réglages. Le site ajoute alors le meta de validation et le script sur toutes les pages, et remplit `/ads.txt`.
+4. Dans AdSense : « Sites » > ajoute le domaine > valide avec le meta ou ads.txt > demande l'examen (quelques jours à quelques semaines).
+5. Dans AdSense > Confidentialité et messages : crée le message de consentement RGPD (obligatoire pour l'Europe). Le lien « Gérer les cookies » du pied de page le rouvre.
+6. Une fois accepté : AdSense > Annonces > Par bloc d'annonces > crée des blocs « Display » responsives, puis colle leurs IDs dans Réglages (Accueil, Listes, Articles, Fiches écoles).
+7. Option conseillée pour un public de lycéens : « Annonces non personnalisées uniquement ».
+8. Si tu actives les **annonces automatiques** dans AdSense, exclus `/admin`, `/espace` et `/communaute` (AdSense > Annonces > Exclusions de pages).
+
+Emplacements : accueil, annuaire des écoles, concours, liste des actualités, fin d'article, fiche école. Aucun sur l'admin, l'espace élève, les salons, le simulateur, le test ni les pages légales. Un emplacement que Google ne remplit pas est replié automatiquement.
 
 ## ⚠️ Avant la mise en ligne
 - Compléter `SITE.legal` dans `lib/site.js` (éditeur, adresse, email, n° CNDP) et `SITE.url`.

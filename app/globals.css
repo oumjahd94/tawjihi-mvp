@@ -41,3 +41,6 @@ html[dir="rtl"] h1, html[dir="rtl"] h2, html[dir="rtl"] h3 { letter-spacing: 0; 
 
 .gauge-arc { transition: stroke-dasharray .9s cubic-bezier(.2,.8,.2,1); }
 @media (prefers-reduced-motion: reduce) { .gauge-arc { transition: none; } html { scroll-behavior: auto; } }
+
+/* Publicité : on replie l'emplacement si Google n'a pas d'annonce à afficher */
+.ad-box:has(ins.adsbygoogle[data-ad-status="unfilled"]) { display: none; }

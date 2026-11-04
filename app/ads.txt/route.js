@@ -1,6 +1,13 @@
-// Fichier ads.txt exigé par Google AdSense (servi à https://ton-domaine/ads.txt)
-export function GET() {
-  const client = process.env.NEXT_PUBLIC_ADSENSE_CLIENT; // ex. ca-pub-1234567890123456
-  const body = client ? `google.com, ${client.replace("ca-", "")}, DIRECT, f08c47fec0942fa0\n` : "# AdSense non configuré\n";
-  return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+// Fichier ads.txt exigé par Google AdSense, servi à https://ton-domaine/ads.txt
+// Généré depuis /admin > Réglages > Publicité (sinon NEXT_PUBLIC_ADSENSE_CLIENT).
+import { getSiteContent } from "../../lib/content";
+import { adsConfig, adsTxt } from "../../lib/ads";
+
+export const revalidate = 300;
+
+export async function GET() {
+  const { settings } = await getSiteContent();
+  return new Response(adsTxt(adsConfig(settings)), {
+    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=300" }
+  });
 }

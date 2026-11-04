@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
-import { useConcours, useSettings, useSchoolsBase } from "../../components/ContentProvider";
+import { useConcours, useSettings, useSchoolsBase, useAds } from "../../components/ContentProvider";
 import { daysLeft } from "../../lib/concours";
 import { explain } from "./ui";
 
@@ -16,6 +16,7 @@ export default function DashboardAdmin({ go }) {
   const { active, verifiedAt } = useConcours();
   const { legal } = useSettings();
   const schools = useSchoolsBase();
+  const ads = useAds();
   const name = (slug) => schools.find((s) => s.slug === slug)?.acronym || slug;
 
   useEffect(() => {
@@ -35,6 +36,10 @@ export default function DashboardAdmin({ go }) {
   if (age != null && age > 14) todo.push({ text: `Les dates des concours n'ont pas été revérifiées depuis ${age} jours. Relis la liste puis clique « Tout est vérifié aujourd'hui ».`, tab: "concours", level: "mid" });
   const soon = active.filter((c) => !c.confirmed && c.start && c.status === "upcoming" && daysLeft(c.start) <= 30);
   soon.forEach((c) => todo.push({ text: `« ${c.fr} » est prévu dans ${daysLeft(c.start)} jours mais reste « à confirmer » : vérifie si l'annonce officielle est sortie.`, tab: "concours", level: "mid" }));
+
+  if (!ads.client) todo.push({ text: "Publicité : renseigne ton ID éditeur AdSense (ca-pub-…) une fois inscrit sur adsense.google.com, sur ton propre domaine.", tab: "reglages", level: "low" });
+  else if (!Object.values(ads.slots).some(Boolean)) todo.push({ text: "Publicité : site en cours de validation par AdSense. Une fois accepté, colle les IDs de tes blocs d'annonces.", tab: "reglages", level: "low" });
+  else if (!ads.enabled) todo.push({ text: "Publicité : les annonces sont coupées.", tab: "reglages", level: "low" });
 
   const cards = stats ? [
     { label: "Comptes élèves", value: stats.accounts, sub: `+${stats.accounts_7d} cette semaine` },

@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
 import { SITE } from "../../lib/site";
 import { DEFAULT_PICKS, DEFAULT_POPULAR, useSchoolsBase } from "../../components/ContentProvider";
-import { revalidateSite, Msg, Field, SchoolSelect, explain } from "./ui";
+import { revalidateSite, Msg, Field, Check, SchoolSelect, explain } from "./ui";
+import { AD_SLOT_NAMES, isValidClient, isValidSlot } from "../../lib/ads";
 
 // Réglages du site : informations légales (obligatoires avant la mise en ligne
 // et pour AdSense), écoles et recherches mises en avant sur l'accueil.
@@ -15,6 +16,8 @@ const LEGAL = [
   { key: "legal_cndp", label: "N° de déclaration CNDP", hint: "Obtenu après la déclaration du traitement auprès de la CNDP (loi 09-08).", placeholder: "ex. D-W-123/2026" }
 ];
 const isPlaceholder = (v) => !v || /^\[.*\]$/.test(v.trim());
+const AD_KEYS = ["ads_client", "ads_enabled", "ads_npa", "ads_txt_extra", ...AD_SLOT_NAMES.map((x) => `ads_slot_${x.key}`)];
+const flag = (v, dflt) => (v == null || v === "" ? dflt : v === "1");
 
 export default function ReglagesAdmin({ session }) {
   const [values, setValues] = useState(null);
@@ -36,9 +39,15 @@ export default function ReglagesAdmin({ session }) {
   useEffect(() => { load(); }, [load]);
 
   async function save() {
-    setBusy(true); setMsg("");
+    setMsg("");
+    const client = (values.ads_client || "").trim();
+    if (client && !isValidClient(client)) return setMsg("Erreur : l'ID éditeur doit ressembler à ca-pub-1234567890123456 (dans AdSense : Compte > Informations sur le compte).");
+    const bad = AD_SLOT_NAMES.find((x) => (values[`ads_slot_${x.key}`] || "").trim() && !isValidSlot(values[`ads_slot_${x.key}`]));
+    if (bad) return setMsg(`Erreur : l'ID de l'emplacement « ${bad.label} » doit être un nombre (ex. 1234567890), copié depuis AdSense > Annonces > Par bloc d'annonces.`);
+    setBusy(true);
     const rows = [
       ...LEGAL.map((l) => ({ key: l.key, value: (values[l.key] || "").trim() || null })),
+      ...AD_KEYS.map((k) => ({ key: k, value: (values[k] ?? "").toString().trim() || null })),
       { key: "home_picks", value: picks.join(",") },
       { key: "home_popular", value: popular.split(",").map((x) => x.trim()).filter(Boolean).join(", ") }
     ];
@@ -79,6 +88,8 @@ export default function ReglagesAdmin({ session }) {
         <p className="text-xs text-ink-faint">Hébergeur affiché : {SITE.legal.host}</p>
       </section>
 
+      <AdsSection values={values} set={(k, v) => setValues((x) => ({ ...x, [k]: v }))} legalOk={LEGAL.every((l) => !isPlaceholder(values[l.key] ?? "") || !isPlaceholder(SITE.legal[l.key.replace("legal_", "")]))} />
+
       <section className="mt-6 card p-6 grid gap-4">
         <div>
           <h2 className="font-semibold">Accueil — « Les plus recherchées »</h2>
@@ -108,5 +119,56 @@ export default function ReglagesAdmin({ session }) {
         </Field>
       </section>
     </div>
+  );
+}
+
+function AdsSection({ values, set, legalOk }) {
+  const client = (values.ads_client || "").trim();
+  const [host, setHost] = useState("");
+  useEffect(() => { setHost(window.location.hostname); }, []);
+  const ownDomain = host && !/vercel\.app$|localhost|127\.0\.0\.1/.test(host);
+  const steps = [
+    { ok: ownDomain, text: ownDomain ? `Domaine : ${host}` : "Site sur ton propre domaine (ex. maslaki.ma). AdSense refuse les adresses en .vercel.app." },
+    { ok: legalOk, text: "Informations légales complétées (section ci-dessus)." },
+    { ok: isValidClient(client), text: "ID éditeur renseigné : il ajoute le code de validation sur toutes les pages et remplit /ads.txt." },
+    { ok: null, text: "Dans AdSense > Confidentialité et messages : crée le message de consentement RGPD (Europe). Le lien « Gérer les cookies » du pied de page le rouvre." },
+    { ok: AD_SLOT_NAMES.some((x) => isValidSlot(values[`ads_slot_${x.key}`])), text: "Après l'acceptation du site : crée les blocs d'annonces « display » dans AdSense et colle leurs IDs ci-dessous." }
+  ];
+  return (
+    <section className="mt-6 card p-6 grid gap-4">
+      <div>
+        <h2 className="font-semibold">Publicité — Google AdSense</h2>
+        <p className="mt-1 text-sm text-ink-soft">Les annonces n'apparaissent que sur les pages de contenu (accueil, écoles, concours, actualités). Jamais sur l'admin, l'espace élève, les salons ni les pages légales.</p>
+      </div>
+      <ol className="grid gap-1.5 text-sm">
+        {steps.map((x, i) => (
+          <li key={i} className="flex gap-2">
+            <span className={x.ok === null ? "text-ink-faint" : x.ok ? "text-brand-700" : "text-coral"}>{x.ok === null ? "○" : x.ok ? "✓" : "✗"}</span>
+            <span>{x.text}</span>
+          </li>
+        ))}
+      </ol>
+      <div className="grid md:grid-cols-2 gap-4">
+        <Field label="ID éditeur (ca-pub-…)" hint="AdSense > Compte > Informations sur le compte. Renseigne-le dès l'inscription, avant la validation du site.">
+          <input className="input" dir="ltr" value={values.ads_client || ""} placeholder="ca-pub-1234567890123456" onChange={(e) => set("ads_client", e.target.value)} />
+        </Field>
+        <div className="grid content-start gap-3 pt-6">
+          <Check label="Afficher les annonces" checked={flag(values.ads_enabled, true)} onChange={(v) => set("ads_enabled", v ? "1" : "0")} />
+          <Check label="Annonces non personnalisées uniquement" checked={flag(values.ads_npa, false)} onChange={(v) => set("ads_npa", v ? "1" : "0")} />
+          <p className="text-xs text-ink-faint -mt-1">Conseillé pour un public de lycéens : Google ne cible pas les annonces selon l'historique de navigation. Revenus un peu plus bas.</p>
+        </div>
+      </div>
+      <div className="grid md:grid-cols-2 gap-4">
+        {AD_SLOT_NAMES.map((x) => (
+          <Field key={x.key} label={`Emplacement « ${x.label} »`} hint={x.hint}>
+            <input className="input" dir="ltr" inputMode="numeric" value={values[`ads_slot_${x.key}`] || ""} placeholder="ex. 1234567890" onChange={(e) => set(`ads_slot_${x.key}`, e.target.value)} />
+          </Field>
+        ))}
+      </div>
+      <Field label="Lignes ads.txt supplémentaires (facultatif)" hint="Seulement si une autre régie te le demande. Une ligne par régie. La ligne Google est ajoutée automatiquement.">
+        <textarea className="input min-h-[70px] font-mono text-xs" dir="ltr" value={values.ads_txt_extra || ""} onChange={(e) => set("ads_txt_extra", e.target.value)} />
+      </Field>
+      <p className="text-xs text-ink-faint">Vérifier : <a href="/ads.txt" target="_blank" rel="noreferrer" className="underline">/ads.txt</a> (mis à jour dans les 5 min après l'enregistrement).</p>
+    </section>
   );
 }

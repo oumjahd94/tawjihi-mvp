@@ -5,7 +5,7 @@ import SmartSearch from "../components/SmartSearch";
 import SchoolCard from "../components/SchoolCard";
 import ConcoursRow from "../components/ConcoursRow";
 import NewsCard from "../components/NewsCard";
-import AdSlot, { AD_SLOTS } from "../components/AdSlot";
+import AdSlot from "../components/AdSlot";
 import { IconArrow, IconSpark, IconWhatsapp } from "../components/Icons";
 import { DOMAINS } from "../lib/data";
 import { useConcours, useSeuilYear, useSchools, useSettings, useToday } from "../components/ContentProvider";
@@ -89,7 +89,7 @@ export default function HomeView({ news }) {
         </div>
       </section>
 
-      <div className="max-w-6xl mx-auto px-4 mt-10"><AdSlot slot={AD_SLOTS.home} /></div>
+      <div className="max-w-6xl mx-auto px-4 mt-10"><AdSlot name="home" /></div>
 
       {/* PARCOURS */}
       <section className="max-w-6xl mx-auto px-4 mt-14">

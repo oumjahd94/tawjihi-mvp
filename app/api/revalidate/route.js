@@ -17,6 +17,7 @@ export async function POST(request) {
   const { slug } = await request.json().catch(() => ({}));
   revalidateTag("content");
   revalidatePath("/", "layout");
+  revalidatePath("/ads.txt");
   if (slug) revalidatePath(`/actualites/${slug}`);
   return Response.json({ ok: true });
 }

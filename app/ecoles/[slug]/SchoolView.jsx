@@ -5,6 +5,7 @@ import { VerdictGauge } from "../../../components/KhatamGauge";
 import FavButton from "../../../components/FavButton";
 import ConcoursRow from "../../../components/ConcoursRow";
 import { IconExternal } from "../../../components/Icons";
+import AdSlot from "../../../components/AdSlot";
 import { DOMAINS, BAC_TYPES } from "../../../lib/data";
 import { univName, CITY_AR } from "../../../lib/schools";
 import { useConcours, useSchools, useRooms } from "../../../components/ContentProvider";
@@ -157,6 +158,8 @@ export default function SchoolView({ slug }) {
             <h2 className="font-semibold">{t({ ar: "آراء الطلبة", fr: "Avis d'étudiants" })}</h2>
             <p className="mt-1 text-sm text-ink-soft">{t({ ar: "لا توجد آراء بعد. هل درست هنا؟ شارك تجربتك قريبًا من فضائك.", fr: "Pas encore d'avis. Tu étudies ici ? Tu pourras bientôt partager ton expérience depuis ton espace." })}</p>
           </section>
+
+          <AdSlot name="school" />
         </div>
 
         <aside className="grid gap-4 min-w-0 lg:sticky lg:top-24">

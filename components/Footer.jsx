@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useT } from "./LangProvider";
 import { Logo } from "./Nav";
+import { useAds } from "./ContentProvider";
 
 const COLS = [
   { title: { fr: "Explorer", ar: "استكشف" }, links: [
@@ -24,7 +25,14 @@ const COLS = [
 
 export default function Footer() {
   const t = useT();
+  const ads = useAds();
   if (usePathname().startsWith("/admin")) return null;
+  // Rouvre le message de consentement de Google (obligatoire pour les visiteurs d'Europe)
+  const cookies = () => {
+    window.googlefc = window.googlefc || {};
+    window.googlefc.callbackQueue = window.googlefc.callbackQueue || [];
+    window.googlefc.callbackQueue.push(() => window.googlefc.showRevocationMessage?.());
+  };
   return (
     <footer className="bg-brand-950 text-white/70 mt-16">
       <div className="max-w-6xl mx-auto px-4 pt-12 pb-28 md:pb-10 grid gap-10 md:grid-cols-[1.3fr_repeat(3,1fr)]">
@@ -44,7 +52,10 @@ export default function Footer() {
         ))}
       </div>
       <div className="border-t border-white/10">
-        <p className="max-w-6xl mx-auto px-4 py-5 text-xs text-white/50">© {new Date().getFullYear()} Maslaki</p>
+        <div className="max-w-6xl mx-auto px-4 py-5 flex flex-wrap items-center justify-between gap-3 text-xs text-white/50">
+          <p>© {new Date().getFullYear()} Maslaki</p>
+          {ads.enabled && <button onClick={cookies} className="hover:text-white transition-colors">{t({ ar: "إعدادات ملفات تعريف الارتباط", fr: "Gérer les cookies" })}</button>}
+        </div>
       </div>
     </footer>
   );

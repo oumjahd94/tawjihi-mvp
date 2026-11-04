@@ -6,6 +6,7 @@ import { ROOMS } from "../lib/data";
 import { SITE } from "../lib/site";
 import { rowToSeuil } from "../lib/content-map";
 import { todayMorocco } from "../lib/time";
+import { adsConfig } from "../lib/ads";
 
 // Contenus modifiables depuis /admin, chargés par le layout (serveur) et partagés
 // avec toutes les pages : concours, écoles, seuils, salons, réglages.
@@ -88,4 +89,10 @@ export function useSettings() {
     picks: list(settings.home_picks).length ? list(settings.home_picks) : DEFAULT_PICKS,
     popular: list(settings.home_popular).length ? list(settings.home_popular) : DEFAULT_POPULAR
   }), [settings]);
+}
+
+// Publicité Google AdSense (réglages admin, sinon variables Vercel)
+export function useAds() {
+  const { settings = {} } = useContext(ContentContext);
+  return useMemo(() => adsConfig(settings), [settings]);
 }

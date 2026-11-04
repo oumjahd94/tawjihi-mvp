@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useLang, useT } from "../../../components/LangProvider";
 import { NewsMeta } from "../../../components/NewsCard";
 import NewsCard from "../../../components/NewsCard";
-import AdSlot, { AD_SLOTS } from "../../../components/AdSlot";
+import AdSlot from "../../../components/AdSlot";
 import { IconExternal } from "../../../components/Icons";
 
 export default function ArticleView({ n, html, related }) {
@@ -27,7 +27,7 @@ export default function ArticleView({ n, html, related }) {
         )}
         <div className="mt-6 h-px bg-line" />
         <div className="prose-maslaki mt-2" dangerouslySetInnerHTML={{ __html: html[lang] || html.fr }} />
-        <AdSlot slot={AD_SLOTS.article} className="mt-8" />
+        <AdSlot name="article" className="mt-8" />
         {n.source_url && (
           <p className="mt-8 text-sm text-ink-soft">
             {t({ ar: "المصدر:", fr: "Source :" })}{" "}

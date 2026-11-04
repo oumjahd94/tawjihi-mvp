@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useT } from "../../components/LangProvider";
 import SchoolCard from "../../components/SchoolCard";
-import AdSlot, { AD_SLOTS } from "../../components/AdSlot";
+import AdSlot from "../../components/AdSlot";
 import { CITIES as CODE_CITIES, CITY_AR } from "../../lib/schools";
 import { useSchools } from "../../components/ContentProvider";
 import { DOMAINS } from "../../lib/data";
@@ -81,7 +81,7 @@ function SchoolsList() {
         {list.slice(0, limit).map((s, i) => (
           <div key={s.slug} className="contents">
             <SchoolCard school={s} compact />
-            {i === 8 && <div className="sm:col-span-2 lg:col-span-3"><AdSlot slot={AD_SLOTS.list} /></div>}
+            {i === 8 && <div className="sm:col-span-2 lg:col-span-3"><AdSlot name="list" /></div>}
           </div>
         ))}
       </div>

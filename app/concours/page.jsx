@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useLang, useT } from "../../components/LangProvider";
 import ConcoursRow from "../../components/ConcoursRow";
-import AdSlot, { AD_SLOTS } from "../../components/AdSlot";
+import AdSlot from "../../components/AdSlot";
 import { CATEGORIES } from "../../lib/concours";
 import { useConcours } from "../../components/ContentProvider";
 import { formatDate } from "../../lib/format";
@@ -48,7 +48,7 @@ export default function ConcoursPage() {
         {items.length === 0 && <p className="text-ink-soft">{t({ ar: "لا توجد مواعيد في هذه الفئة حاليًا.", fr: "Aucune échéance dans cette catégorie pour le moment." })}</p>}
       </div>
 
-      <AdSlot slot={AD_SLOTS.list} className="mt-8" />
+      <AdSlot name="list" className="mt-8" />
       <p className="mt-6 text-xs text-ink-faint leading-relaxed">
         {t({
           ar: "المواعيد المؤكدة مرفقة بمصدرها. المواعيد «في انتظار التأكيد» مقدرة حسب دورة 2026 وسيتم تحيينها فور صدور الإعلانات الرسمية.",

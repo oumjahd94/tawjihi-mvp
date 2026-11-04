@@ -22,7 +22,8 @@ export async function generateMetadata({ params }) {
   const seuil = s.seuil ? ` Seuil ${s.seuil.year}.` : "";
   return {
     title: `${s.acronym} : seuils, concours, inscription`,
-    description: `${s.fr}${s.city ? ` (${s.city})` : ""} — accès, durée, diplôme, débouchés.${seuil} ${s.ar || ""}`
+    description: `${s.fr}${s.city ? ` (${s.city})` : ""} — accès, durée, diplôme, débouchés.${seuil} ${s.ar || ""}`,
+    alternates: { canonical: `/ecoles/${s.slug}` }
   };
 }
 

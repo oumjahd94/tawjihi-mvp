@@ -16,7 +16,7 @@ const LEGAL = [
   { key: "legal_cndp", label: "N° de déclaration CNDP", hint: "Obtenu après la déclaration du traitement auprès de la CNDP (loi 09-08).", placeholder: "ex. D-W-123/2026" }
 ];
 const isPlaceholder = (v) => !v || /^\[.*\]$/.test(v.trim());
-const AD_KEYS = ["ads_client", "ads_enabled", "ads_npa", "ads_txt_extra", ...AD_SLOT_NAMES.map((x) => `ads_slot_${x.key}`)];
+const AD_KEYS = ["google_site_verification", "ads_client", "ads_enabled", "ads_npa", "ads_txt_extra", ...AD_SLOT_NAMES.map((x) => `ads_slot_${x.key}`)];
 const flag = (v, dflt) => (v == null || v === "" ? dflt : v === "1");
 
 export default function ReglagesAdmin({ session }) {
@@ -130,6 +130,7 @@ function AdsSection({ values, set, legalOk }) {
   const steps = [
     { ok: ownDomain, text: ownDomain ? `Domaine : ${host}` : "Site sur ton propre domaine (ex. maslaki.ma). AdSense refuse les adresses en .vercel.app." },
     { ok: legalOk, text: "Informations légales complétées (section ci-dessus)." },
+    { ok: !!(values.google_site_verification || "").trim(), text: "Site validé dans Google Search Console et sitemap envoyé (/sitemap.xml) : Google indexe tes pages, ce qui aide l'examen AdSense." },
     { ok: isValidClient(client), text: "ID éditeur renseigné : il ajoute le code de validation sur toutes les pages et remplit /ads.txt." },
     { ok: null, text: "Dans AdSense > Confidentialité et messages : crée le message de consentement RGPD (Europe). Le lien « Gérer les cookies » du pied de page le rouvre." },
     { ok: AD_SLOT_NAMES.some((x) => isValidSlot(values[`ads_slot_${x.key}`])), text: "Après l'acceptation du site : crée les blocs d'annonces « display » dans AdSense et colle leurs IDs ci-dessous." }
@@ -165,6 +166,9 @@ function AdsSection({ values, set, legalOk }) {
           </Field>
         ))}
       </div>
+      <Field label="Code de validation Google Search Console (facultatif)" hint="Search Console > Ajouter une propriété > Préfixe d'URL > Balise HTML : colle seulement la valeur de content=&quot;…&quot;. Inutile si tu valides par DNS.">
+        <input className="input" dir="ltr" value={values.google_site_verification || ""} placeholder="ex. AbCdEf123…" onChange={(e) => set("google_site_verification", e.target.value.replace(/.*content=["']?([^"'\s>]+).*/, "$1"))} />
+      </Field>
       <Field label="Lignes ads.txt supplémentaires (facultatif)" hint="Seulement si une autre régie te le demande. Une ligne par régie. La ligne Google est ajoutée automatiquement.">
         <textarea className="input min-h-[70px] font-mono text-xs" dir="ltr" value={values.ads_txt_extra || ""} onChange={(e) => set("ads_txt_extra", e.target.value)} />
       </Field>

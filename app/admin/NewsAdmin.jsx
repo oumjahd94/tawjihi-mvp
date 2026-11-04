@@ -23,10 +23,12 @@ export default function NewsManager({ session }) {
 
   const revalidate = (slug) => revalidateSite(session, slug);
 
+  // Les articles de départ ne s'affichent plus dès qu'un article existe en base : on importe ceux qui manquent
+  const missingSeed = NEWS_SEED.filter((n) => !items.some((x) => x.slug === n.slug));
   async function importSeed() {
-    const rows = NEWS_SEED.map(({ ...n }) => ({ ...n, status: "published", author_id: session.user.id }));
-    const { error } = await supabase.from("news").upsert(rows, { onConflict: "slug" });
-    setMsg(error ? "Erreur : " + error.message : `${rows.length} articles importés.`);
+    const rows = missingSeed.map(({ ...n }) => ({ ...n, status: "published", author_id: session.user.id }));
+    const { error } = await supabase.from("news").insert(rows);
+    setMsg(error ? "Erreur : " + error.message : `${rows.length} article${rows.length > 1 ? "s" : ""} importé${rows.length > 1 ? "s" : ""}.`);
     await revalidate(); load();
   }
 
@@ -50,7 +52,7 @@ export default function NewsManager({ session }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Actualités <span className="text-ink-faint">({items.length})</span></h1>
         <div className="flex gap-2">
-          {items.length === 0 && <button onClick={importSeed} className="btn-ghost">Importer les 6 articles de départ</button>}
+          {missingSeed.length > 0 && <button onClick={importSeed} className="btn-ghost">Importer {missingSeed.length === NEWS_SEED.length ? `les ${missingSeed.length}` : `${missingSeed.length}`} article{missingSeed.length > 1 ? "s" : ""} de départ</button>}
           <button onClick={() => open(null)} className="btn-primary">+ Nouvel article</button>
         </div>
       </div>

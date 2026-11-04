@@ -30,6 +30,7 @@ export default async function RootLayout({ children }) {
         {/* Google AdSense. Le meta sert à la validation du site, même avec les annonces coupées.
             Le script est une balise classique : next/script ajoute un attribut que le validateur AdSense refuse. */}
         {ads.client && <meta name="google-adsense-account" content={ads.client} />}
+        {/^[\w-]{20,80}$/.test(content.settings.google_site_verification || "") && <meta name="google-site-verification" content={content.settings.google_site_verification} />}
         {ads.enabled && ads.npa && (
           <script dangerouslySetInnerHTML={{ __html: "(window.adsbygoogle=window.adsbygoogle||[]).requestNonPersonalizedAds=1;" }} />
         )}

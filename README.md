@@ -49,6 +49,14 @@ Tout se fait depuis **`/admin`** (en français), sans toucher au code :
 - `/api/alerts` chaque matin : alertes WhatsApp (ouverture, J-7, veille) aux élèves qui suivent l'école et ont activé les alertes.
 - Ajoute la variable **`CRON_SECRET`** sur Vercel (une longue chaîne aléatoire) : sans elle, ces tâches refusent de s'exécuter. Les alertes demandent en plus `SUPABASE_SERVICE_ROLE_KEY`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE`.
 
+## Nom de domaine (www.maslaki.ma)
+1. Achète le domaine chez un registrar agréé ANRT (copie de CIN demandée pour un particulier).
+2. Vercel > Settings > Domains : ajoute `www.maslaki.ma` puis `maslaki.ma` (choisis « Redirect to www.maslaki.ma »).
+3. Chez le registrar, zone DNS : enregistrement **A** `@` → valeur donnée par Vercel (souvent `76.76.21.21`), **CNAME** `www` → valeur donnée par Vercel (souvent `cname.vercel-dns.com`).
+4. Quand Vercel affiche « Valid Configuration » et que https://www.maslaki.ma s'ouvre : ajoute la variable **`NEXT_PUBLIC_SITE_URL`** = `https://www.maslaki.ma` (Config, Production) puis Redeploy. L'adresse `.vercel.app` redirige alors vers le domaine. ⚠️ Pas avant : le site deviendrait inaccessible.
+5. Supabase > Authentication > URL Configuration : Site URL = `https://www.maslaki.ma`, et ajoute-la aux Redirect URLs.
+6. Google Search Console : propriété « Domaine » validée par un enregistrement TXT, puis envoie `/sitemap.xml`.
+
 ## Google AdSense (revenus publicitaires)
 Tout se règle dans **/admin > Réglages > Publicité**, sans redéploiement. Les variables `NEXT_PUBLIC_ADSENSE_*` de Vercel restent possibles en secours.
 1. Mets le site sur **ton propre domaine** (ex. maslaki.ma). AdSense refuse les adresses en `.vercel.app`.
@@ -63,7 +71,7 @@ Tout se règle dans **/admin > Réglages > Publicité**, sans redéploiement. Le
 Emplacements : accueil, annuaire des écoles, concours, liste des actualités, fin d'article, fiche école. Aucun sur l'admin, l'espace élève, les salons, le simulateur, le test ni les pages légales. Un emplacement que Google ne remplit pas est replié automatiquement.
 
 ## ⚠️ Avant la mise en ligne
-- Compléter `SITE.legal` dans `lib/site.js` (éditeur, adresse, email, n° CNDP) et `SITE.url`.
+- Compléter les informations légales dans /admin > Réglages (éditeur, adresse, email, n° CNDP) et renseigner `NEXT_PUBLIC_SITE_URL`.
 - Déclaration **CNDP** (loi 09-08) avant de collecter téléphones et notes.
 - Seuils 2026 issus d'un agrégateur (orientation-chabab.com) : à recouper avec les notes officielles.
 - Frais du privé non renseignés volontairement (non vérifiés).

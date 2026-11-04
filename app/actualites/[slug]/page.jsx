@@ -16,6 +16,7 @@ export async function generateMetadata({ params }) {
   return {
     title: n.title_fr,
     description: n.excerpt_fr,
+    alternates: { canonical: `/actualites/${n.slug}` },
     openGraph: { title: n.title_fr, description: n.excerpt_fr, type: "article", publishedTime: n.published_at, images: n.cover_url ? [n.cover_url] : undefined }
   };
 }

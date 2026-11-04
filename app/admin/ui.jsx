@@ -1,7 +1,8 @@
 "use client";
 // Petits composants et utilitaires partagés par les onglets de l'admin.
 import { supabase } from "../../lib/supabase";
-import { SCHOOLS } from "../../lib/schools";
+import { useMemo } from "react";
+import { useSchoolsBase } from "../../components/ContentProvider";
 
 export const slugify = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 90);
 
@@ -14,11 +15,14 @@ export async function revalidateSite(session, slug) {
   }).catch(() => {});
 }
 
-// Écoles proposées dans les listes déroulantes : réseaux + écoles autonomes (pas les 184 villes)
-export const SCHOOL_OPTIONS = SCHOOLS
-  .filter((s) => s.kind === "network" || !s.network)
-  .map((s) => ({ value: s.slug, label: `${s.acronym} — ${s.fr}` }))
-  .sort((a, b) => a.label.localeCompare(b.label, "fr"));
+// Écoles proposées dans les listes déroulantes : réseaux + écoles autonomes (pas chaque ville)
+export function useSchoolOptions() {
+  const schools = useSchoolsBase();
+  return useMemo(() => schools
+    .filter((s) => s.kind === "network" || !s.network)
+    .map((s) => ({ value: s.slug, label: `${s.acronym} — ${s.fr}` }))
+    .sort((a, b) => a.label.localeCompare(b.label, "fr")), [schools]);
+}
 
 export function Msg({ msg }) {
   if (!msg) return null;
@@ -61,6 +65,7 @@ export function Bilingual({ label, fr, ar, onFr, onAr, rows = 1, required = fals
 }
 
 export function SchoolSelect({ value, onChange, allowEmpty = true, emptyLabel = "— Aucune (échéance générale) —" }) {
+  const SCHOOL_OPTIONS = useSchoolOptions();
   return (
     <select className="input" value={value || ""} onChange={(e) => onChange(e.target.value || null)}>
       {allowEmpty && <option value="">{emptyLabel}</option>}

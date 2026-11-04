@@ -29,6 +29,11 @@ export function LangProvider({ children }) {
 
 export const useLang = () => useContext(LangContext);
 
+// Langue imposée pour une partie du site (ex. l'admin, toujours en français)
+export function FixedLang({ lang, children }) {
+  return <LangContext.Provider value={{ lang, setLang: () => {} }}>{children}</LangContext.Provider>;
+}
+
 // t({ ar: "...", fr: "..." }) ou t(objet avec clés ar/fr)
 export function useT() {
   const { lang } = useLang();

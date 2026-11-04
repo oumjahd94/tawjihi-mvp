@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../../lib/supabase";
-import { SCHOOLS } from "../../lib/schools";
+import { useSchoolsBase } from "../../components/ContentProvider";
 import { BAC_TYPES } from "../../lib/data";
 import { fmtSeuil, seuilFor } from "../../lib/scoring";
 import { revalidateSite, Msg, Field, Check, Bilingual, explain } from "./ui";
@@ -10,7 +10,6 @@ import { revalidateSite, Msg, Field, Check, Bilingual, explain } from "./ui";
 // une correction faite ici les remplace sur la fiche école et dans le simulateur.
 
 const norm = (s) => (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-const ELIGIBLE = SCHOOLS.filter((s) => String(s.access).includes("seuil"));
 const BAC_LABEL = Object.fromEntries(BAC_TYPES.map((b) => [b.code, b.fr]));
 
 // "12" → 12 ; "13,3 - 14,8" → [13.3, 14.8] ; "" → undefined ; invalide → NaN
@@ -38,6 +37,8 @@ export default function SeuilsAdmin({ session }) {
   }, []);
   useEffect(() => { load(); }, [load]);
 
+  const SCHOOLS = useSchoolsBase();
+  const ELIGIBLE = useMemo(() => SCHOOLS.filter((s) => String(s.access).includes("seuil")), [SCHOOLS]);
   const overrides = useMemo(() => Object.fromEntries((rows || []).map((r) => [r.school_slug, r])), [rows]);
 
   const list = useMemo(() => {
@@ -47,7 +48,7 @@ export default function SeuilsAdmin({ session }) {
       // un établissement qui hérite du seuil de son réseau se modifie via le réseau
       .filter((s) => nq || overrides[s.slug] || !s.network || s.seuil !== SCHOOLS.find((n) => n.slug === s.network)?.seuil)
       .slice(0, 80);
-  }, [q, overrides]);
+  }, [q, overrides, ELIGIBLE, SCHOOLS]);
 
   async function done(text) { setMsg(text); setEditing(null); await revalidateSite(session); load(); }
 

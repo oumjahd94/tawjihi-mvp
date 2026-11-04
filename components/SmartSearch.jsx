@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "./LangProvider";
 import { IconSearch, IconArrow } from "./Icons";
-import { search } from "../lib/search";
+import { search, buildIndex } from "../lib/search";
+import { useSchools } from "./ContentProvider";
 
 const PLACEHOLDERS = [
   { ar: "ماذا تريد أن تدرس؟ مثلًا: الطب", fr: "Que veux-tu étudier ? ex. médecine" },
@@ -20,7 +21,9 @@ export default function SmartSearch({ large = false }) {
   const [ph, setPh] = useState(0);
   const box = useRef(null);
 
-  const results = useMemo(() => search(q), [q]);
+  const schools = useSchools();
+  const index = useMemo(() => buildIndex(schools), [schools]);
+  const results = useMemo(() => search(q, 8, index), [q, index]);
 
   useEffect(() => {
     const id = setInterval(() => setPh((p) => (p + 1) % PLACEHOLDERS.length), 3200);

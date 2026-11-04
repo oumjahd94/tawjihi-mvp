@@ -8,11 +8,9 @@ import NewsCard from "../components/NewsCard";
 import AdSlot, { AD_SLOTS } from "../components/AdSlot";
 import { IconArrow, IconSpark, IconWhatsapp } from "../components/Icons";
 import { DOMAINS } from "../lib/data";
-import { SCHOOLS, ESTABLISHMENT_COUNT, schoolBySlug } from "../lib/schools";
-import { useConcours, useSeuilYear } from "../components/ContentProvider";
+import { useConcours, useSeuilYear, useSchools, useSettings, useToday } from "../components/ContentProvider";
 import { formatDate } from "../lib/format";
 
-const POPULAR = ["ENSA", "Médecine", "ENCG", "UM6P", "CPGE", "ISCAE", "EST"];
 
 const JOURNEY = [
   { href: "/test", ar: "اكتشف", fr: "Découvrir", d_ar: "اختبار توجيه في 10 أسئلة", d_fr: "Test d'orientation en 10 questions" },
@@ -25,12 +23,16 @@ const JOURNEY = [
 export default function HomeView({ news }) {
   const t = useT();
   const { lang } = useLang();
-  const { active, updatedAt } = useConcours();
+  const { active } = useConcours();
   const Y = useSeuilYear();
+  const today = useToday();
+  const SCHOOLS = useSchools();
+  const { picks: pickSlugs, popular: POPULAR } = useSettings();
+  const ESTABLISHMENT_COUNT = SCHOOLS.filter((s) => s.kind === "establishment").length;
   const live = active.slice(0, 4);
   const [featured, ...rest] = news;
   const counts = Object.fromEntries(DOMAINS.map((d) => [d.slug, SCHOOLS.filter((s) => s.kind === "establishment" && s.domain === d.slug).length]));
-  const picks = ["medecine", "ensa", "encg", "um6p", "eniad-berkane", "iscae"].map(schoolBySlug);
+  const picks = pickSlugs.map((slug) => SCHOOLS.find((s) => s.slug === slug)).filter(Boolean);
 
   return (
     <>
@@ -40,7 +42,7 @@ export default function HomeView({ news }) {
           <div>
             <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm font-medium ring-1 ring-white/15">
               <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-gold-400 opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-gold-400" /></span>
-              {t({ ar: "محدّث في", fr: "Mis à jour le" })} {formatDate(updatedAt, lang, { day: "numeric", month: "long" })}
+              {t({ ar: "محدّث في", fr: "Mis à jour le" })} {formatDate(today, lang, { day: "numeric", month: "long" })}
             </p>
             <h1 className="mt-6 text-[2.5rem] leading-[1.1] md:text-6xl md:leading-[1.05] font-semibold">
               {t({ ar: "مسلكك بعد الباك", fr: "Ton chemin après le bac" })}{" "}

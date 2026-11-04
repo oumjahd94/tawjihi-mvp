@@ -3,7 +3,8 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useT } from "../../components/LangProvider";
-import { ROOMS, SEED_MESSAGES, SEED_WAITLIST } from "../../lib/data";
+import { SEED_MESSAGES, SEED_WAITLIST } from "../../lib/data";
+import { useRooms } from "../../components/ContentProvider";
 import { useStored, useUser } from "../../lib/store";
 import { supabase } from "../../lib/supabase";
 
@@ -16,13 +17,14 @@ function Community() {
   const params = useSearchParams();
   const [room, setRoom] = useState("general");
   const [user] = useUser();
+  const ROOMS = useRooms();
 
   useEffect(() => {
     const s = params.get("salon");
     if (s && ROOMS.some((r) => r.slug === s)) setRoom(s);
-  }, [params]);
+  }, [params, ROOMS]);
 
-  const current = ROOMS.find((r) => r.slug === room);
+  const current = ROOMS.find((r) => r.slug === room) || ROOMS[0];
 
   return (
     <div className="max-w-6xl mx-auto px-4 pt-10">
@@ -45,8 +47,8 @@ function Community() {
           ))}
         </nav>
 
-        <Chat key={room} room={current} user={user} t={t} />
-        <Waitlist room={room} t={t} />
+        <Chat key={current.slug} room={current} user={user} t={t} />
+        <Waitlist key={"w-" + current.slug} room={current.slug} user={user} t={t} />
       </div>
     </div>
   );
@@ -57,6 +59,8 @@ function Chat({ room, user, t }) {
   const [remote, setRemote] = useState(null);
   const [text, setText] = useState("");
   const [warn, setWarn] = useState("");
+  const [reported, setReported] = useState({});
+  const canReport = !!(supabase && user?.id && user.id !== "demo");
   const endRef = useRef(null);
   const messages = remote ?? local;
 
@@ -73,6 +77,13 @@ function Chat({ room, user, t }) {
   }, [room.slug]);
 
   useEffect(() => { endRef.current?.scrollIntoView({ block: "nearest" }); }, [messages.length]);
+
+  async function report(m) {
+    if (!m.id || reported[m.id]) return;
+    if (!confirm(t({ ar: "الإبلاغ عن هذه الرسالة للمشرفين؟", fr: "Signaler ce message aux modérateurs ?" }))) return;
+    setReported((r) => ({ ...r, [m.id]: true }));
+    await supabase.rpc("report_message", { mid: m.id });
+  }
 
   async function send(e) {
     e.preventDefault();
@@ -97,8 +108,15 @@ function Chat({ room, user, t }) {
       </header>
       <ul className="flex-1 overflow-y-auto p-5 grid gap-3 content-start">
         {messages.map((m, i) => (
-          <li key={i} className={`max-w-[85%] ${m.me ? "ms-auto" : ""}`}>
-            <p className={`text-xs font-semibold mb-1 ${m.me ? "text-end text-brand-600" : "text-ink-soft"}`}>{m.who} · <span dir="ltr">{m.h}</span></p>
+          <li key={m.id || i} className={`group max-w-[85%] ${m.me ? "ms-auto" : ""}`}>
+            <p className={`text-xs font-semibold mb-1 ${m.me ? "text-end text-brand-600" : "text-ink-soft"}`}>
+              {m.who} · <span dir="ltr">{m.h}</span>
+              {canReport && m.id && m.uid !== user.id && (
+                <button onClick={() => report(m)} disabled={reported[m.id]} className="ms-2 font-normal text-ink-faint hover:text-coral disabled:text-coral">
+                  {reported[m.id] ? t({ ar: "تم الإبلاغ", fr: "Signalé" }) : t({ ar: "إبلاغ", fr: "Signaler" })}
+                </button>
+              )}
+            </p>
             <p className={`rounded-2xl px-4 py-2.5 leading-relaxed ${m.me ? "bg-brand-600 text-white rounded-se-md" : "bg-paper rounded-ss-md"}`}>{m.t}</p>
           </li>
         ))}
@@ -122,18 +140,35 @@ function Chat({ room, user, t }) {
   );
 }
 
-const toMsg = (r) => ({ who: r.author, t: r.body, h: new Date(r.created_at).toLocaleTimeString("fr-MA", { hour: "2-digit", minute: "2-digit" }) });
+const toMsg = (r) => ({ id: r.id, uid: r.user_id, who: r.author, t: r.body, h: new Date(r.created_at).toLocaleTimeString("fr-MA", { hour: "2-digit", minute: "2-digit" }) });
 
-function Waitlist({ room, t }) {
-  const [reports, setReports] = useStored("waitlist", SEED_WAITLIST);
+const ago = (iso) => new Date(iso).toLocaleDateString("fr-MA", { day: "numeric", month: "short" });
+
+function Waitlist({ room, user, t }) {
+  const [local, setLocal] = useStored("waitlist", SEED_WAITLIST);
+  const [remote, setRemote] = useState(null);
   const [form, setForm] = useState({ school: "", list: "", rank: "" });
-  const mine = reports.filter((r) => r.room === room);
+  const online = !!(supabase && user?.id && user.id !== "demo");
+  const mine = remote ?? local.filter((r) => r.room === room);
 
-  function submit(e) {
+  // Avec Supabase : les remontées sont partagées entre tous les élèves
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.from("waitlist_reports").select("*").eq("room", room).order("created_at", { ascending: false }).limit(20)
+      .then(({ data, error }) => !error && data && setRemote(data.map((r) => ({ school: r.school, list: r.list_number, rank: r.rank_called, h: ago(r.created_at) }))));
+  }, [room]);
+
+  async function submit(e) {
     e.preventDefault();
     if (!form.school || !form.rank) return;
-    setReports((r) => [{ room, school: form.school, list: Number(form.list) || 1, rank: Number(form.rank), h: t({ ar: "الآن", fr: "à l'instant" }) }, ...r]);
+    const item = { room, school: form.school.trim().slice(0, 80), list: Number(form.list) || 1, rank: Number(form.rank) };
     setForm({ school: "", list: "", rank: "" });
+    if (online) {
+      const { error } = await supabase.from("waitlist_reports").insert({ room, school: item.school, list_number: item.list, rank_called: item.rank, user_id: user.id });
+      if (!error) setRemote((r) => [{ ...item, h: t({ ar: "الآن", fr: "à l'instant" }) }, ...(r || [])]);
+    } else {
+      setLocal((r) => [{ ...item, h: t({ ar: "الآن", fr: "à l'instant" }) }, ...r]);
+    }
   }
 
   return (

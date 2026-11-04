@@ -5,9 +5,9 @@ import { VerdictGauge } from "../../../components/KhatamGauge";
 import FavButton from "../../../components/FavButton";
 import ConcoursRow from "../../../components/ConcoursRow";
 import { IconExternal } from "../../../components/Icons";
-import { DOMAINS, BAC_TYPES, ROOMS } from "../../../lib/data";
+import { DOMAINS, BAC_TYPES } from "../../../lib/data";
 import { univName, CITY_AR } from "../../../lib/schools";
-import { useConcours, useSchools } from "../../../components/ContentProvider";
+import { useConcours, useSchools, useRooms } from "../../../components/ContentProvider";
 import { verdict, TIER_META, formulaLabel, seuilFor, fmtSeuil } from "../../../lib/scoring";
 import { feesLabel, TYPE_META, ACCESS_META } from "../../../lib/format";
 import { useGrades } from "../../../lib/store";
@@ -16,6 +16,7 @@ export default function SchoolView({ slug }) {
   const t = useT();
   const schools = useSchools();
   const { active } = useConcours();
+  const ROOMS = useRooms();
   const s = schools.find((x) => x.slug === slug);
   const [grades] = useGrades();
   const parent = s.network ? schools.find((x) => x.slug === s.network) : null;
@@ -165,6 +166,11 @@ export default function SchoolView({ slug }) {
             <p className={`mt-4 inline-block rounded-full px-3 py-1 text-sm font-semibold ${meta.cls}`}>{t(meta)}</p>
             {v.score != null && <p className="mt-2 text-sm text-ink-soft" dir="ltr">{v.score.toFixed(2)} / {t({ ar: "عتبة", fr: "seuil" })} {fmtSeuil(v)}</p>}
             {v.tier === "unknown" && <Link href="/simulateur" className="btn-primary w-full mt-4">{t({ ar: "أدخل نقطي", fr: "Entrer mes notes" })}</Link>}
+            {s.website && (
+              <a href={s.website} target="_blank" rel="noopener noreferrer" className="btn-ghost w-full mt-3 text-sm">
+                {t({ ar: "الموقع الرسمي", fr: "Site officiel" })} <IconExternal width={14} height={14} />
+              </a>
+            )}
             {s.apply && (
               <a href={s.apply} target="_blank" rel="noopener noreferrer" className="btn-ghost w-full mt-3 text-sm">
                 {t({ ar: "منصة الترشيح", fr: "Plateforme de candidature" })} <IconExternal width={14} height={14} />

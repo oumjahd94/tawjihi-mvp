@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useT } from "../../components/LangProvider";
 import QuizRunner from "../../components/QuizRunner";
 import { IconClock, IconLock, IconBook, IconExternal } from "../../components/Icons";
-import { schoolBySlug } from "../../lib/format";
+import { useSchools } from "../../components/ContentProvider";
 import { useStored } from "../../lib/store";
 
 export default function PreparationView({ annales: ANNALES, quizzes: QUIZZES }) {
@@ -11,6 +11,8 @@ export default function PreparationView({ annales: ANNALES, quizzes: QUIZZES }) 
   const [running, setRunning] = useState(null);
   const [filter, setFilter] = useState("all");
   const [best] = useStored("quiz-best", {});
+  const allSchools = useSchools();
+  const schoolBySlug = (slug) => allSchools.find((s) => s.slug === slug);
 
   if (running) {
     return (

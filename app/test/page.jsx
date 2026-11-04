@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useT } from "../../components/LangProvider";
 import SchoolCard from "../../components/SchoolCard";
 import { ORIENTATION_TEST, RIASEC_LABELS, DOMAINS } from "../../lib/data";
-import { SCHOOLS } from "../../lib/schools";
+import { useSchools } from "../../components/ContentProvider";
 import { useStored } from "../../lib/store";
 
 export default function TestPage() {
@@ -58,6 +58,7 @@ function topLetters(answers) {
 }
 
 function Result({ letters, onRestart, t }) {
+  const SCHOOLS = useSchools();
   // Domaines dont le profil RIASEC croise le profil de l'élève
   const domains = DOMAINS
     .map((d) => ({ ...d, match: d.riasec.filter((r) => letters.includes(r)).length + (d.riasec[0] === letters[0] ? 1 : 0) }))

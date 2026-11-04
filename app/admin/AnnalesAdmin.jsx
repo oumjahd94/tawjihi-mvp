@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
 import { ANNALES } from "../../lib/data";
 import { annaleToRow } from "../../lib/content-map";
-import { schoolBySlug } from "../../lib/schools";
+import { useSchoolsBase } from "../../components/ContentProvider";
 import { revalidateSite, Msg, Field, Check, Bilingual, SchoolSelect, uploadFile, explain } from "./ui";
 
 // Banque d'annales de la page « Prépa concours » (sujets et corrigés en PDF).
@@ -15,6 +15,8 @@ export default function AnnalesAdmin({ session }) {
   const [quizzes, setQuizzes] = useState([]);
   const [editing, setEditing] = useState(null);
   const [msg, setMsg] = useState("");
+  const schools = useSchoolsBase();
+  const schoolBySlug = (slug) => schools.find((s) => s.slug === slug);
 
   const load = useCallback(async () => {
     const [a, q] = await Promise.all([

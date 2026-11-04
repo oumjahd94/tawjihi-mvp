@@ -1,9 +1,9 @@
 "use client";
 import LegalPage from "../../components/LegalPage";
-import { SITE } from "../../lib/site";
+import { useSettings } from "../../components/ContentProvider";
 
 export default function Page() {
-  const L = SITE.legal;
+  const L = useSettings().legal;
   return (
     <LegalPage
       title={{ fr: "Politique de confidentialité", ar: "سياسة الخصوصية" }}

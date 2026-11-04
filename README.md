@@ -21,20 +21,33 @@ Mettre à jour après une modification poussée sur GitHub : `git pull` puis `np
 | Légal | `/confidentialite`, `/mentions-legales`, `/a-propos`, `/contact` | Textes à compléter dans `lib/site.js` |
 
 ## Mettre à jour les données
-Tout se fait depuis **`/admin`** :
-- **Actualités** : publier, programmer, mettre à la une.
-- **Concours** : ajouter une échéance, la marquer confirmée avec sa source, la dupliquer pour l'année suivante. « Mis à jour le… » suit tes modifications (ou le bouton « Tout est vérifié aujourd'hui »).
-- **Seuils** : corriger le seuil d'une école ou d'un réseau (source obligatoire). La fiche école et le simulateur suivent.
-- **Annales** : déposer les PDF (sujet, corrigé) et les relier à un quiz.
-- **Quiz** : créer et modifier les questions.
+Tout se fait depuis **`/admin`** (en français), sans toucher au code :
 
-Restent dans le code : la liste des écoles (`lib/schools.js`) et les textes fixes. Tant qu'une rubrique est vide dans la base, le site affiche les données du code ; le bouton « Importer » de chaque onglet les copie dans la base.
+| Onglet | Ce que tu y fais |
+|---|---|
+| Tableau de bord | Chiffres clés (comptes, alertes, écoles suivies) et liste « À faire » |
+| Actualités | Publier, programmer, mettre à la une |
+| Concours | Ajouter, confirmer avec sa source, dupliquer pour l'année suivante, « Tout est vérifié aujourd'hui » |
+| Seuils | Corriger le seuil d'une école ou d'un réseau (source obligatoire) |
+| Annales / Quiz | Déposer les PDF, écrire les questions |
+| Écoles | Corriger une fiche, ajouter une école (éventuellement dans un réseau), masquer une école |
+| Communauté | Modérer les messages signalés, supprimer une fausse liste d'attente, gérer les salons |
+| Réglages | Informations légales (éditeur, adresse, email, n° CNDP), écoles et recherches mises en avant sur l'accueil |
+
+- « Mis à jour le… » sur l'accueil affiche la date du jour (heure du Maroc). La page Concours affiche « Dates vérifiées le… », la vraie date de ta dernière vérification.
+- Tant qu'une rubrique est vide en base, le site affiche les données du code ; le bouton « Importer » de chaque onglet les copie dans la base.
+- Un message signalé par 3 élèves est masqué automatiquement en attendant ta décision.
 
 ## Activer le back-office
-1. Supabase > SQL Editor, dans l'ordre : `schema.sql`, `migration_v2.sql`, `migration_v3_actualites.sql`, **`migration_v4_contenus.sql`**.
+1. Supabase > SQL Editor, dans l'ordre : `schema.sql`, `migration_v2.sql`, `migration_v3_actualites.sql`, **`migration_v4_contenus.sql`**, **`migration_v5_ecoles_communaute.sql`**. Chaque fichier peut être relancé sans risque.
 2. Authentication > Users > Add user (ton email + mot de passe).
 3. Exécute les 2 lignes en bas de `migration_v3_actualites.sql` avec ton email → tu deviens admin.
-4. Va sur `/admin`, connecte-toi, puis dans chaque onglet clique « Importer ». Pour les annales, importe d'abord les quiz.
+4. Va sur `/admin`, puis « Importer » dans chaque onglet (Quiz avant Annales).
+
+## Tâches automatiques (Vercel Cron)
+- `/api/daily` chaque nuit : rafraîchit tout le site (date du jour, statuts des concours, J-x).
+- `/api/alerts` chaque matin : alertes WhatsApp (ouverture, J-7, veille) aux élèves qui suivent l'école et ont activé les alertes.
+- Ajoute la variable **`CRON_SECRET`** sur Vercel (une longue chaîne aléatoire) : sans elle, ces tâches refusent de s'exécuter. Les alertes demandent en plus `SUPABASE_SERVICE_ROLE_KEY`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE`.
 
 ## Google AdSense
 1. Mets le site en ligne sur ton domaine (ex. maslaki.ma) avec les pages légales complétées.

@@ -2,23 +2,32 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Logo } from "../../components/Nav";
+import { FixedLang } from "../../components/LangProvider";
 import { supabase } from "../../lib/supabase";
+import DashboardAdmin from "./DashboardAdmin";
 import NewsAdmin from "./NewsAdmin";
 import ConcoursAdmin from "./ConcoursAdmin";
 import SeuilsAdmin from "./SeuilsAdmin";
 import AnnalesAdmin from "./AnnalesAdmin";
 import QuizAdmin from "./QuizAdmin";
+import EcolesAdmin from "./EcolesAdmin";
+import CommunauteAdmin from "./CommunauteAdmin";
+import ReglagesAdmin from "./ReglagesAdmin";
 
 // Back-office (interface en français).
 // Accès : compte Supabase dont le profil a le rôle "admin" (voir migration_v3).
-// Les rubriques Concours, Seuils, Annales et Quiz demandent migration_v4_contenus.sql.
+// Les autres rubriques demandent migration_v4_contenus.sql puis migration_v5_ecoles_communaute.sql.
 
 const TABS = [
+  { key: "accueil", label: "Tableau de bord", C: DashboardAdmin },
   { key: "news", label: "Actualités", C: NewsAdmin },
   { key: "concours", label: "Concours", C: ConcoursAdmin },
   { key: "seuils", label: "Seuils", C: SeuilsAdmin },
   { key: "annales", label: "Annales", C: AnnalesAdmin },
-  { key: "quiz", label: "Quiz", C: QuizAdmin }
+  { key: "quiz", label: "Quiz", C: QuizAdmin },
+  { key: "ecoles", label: "Écoles", C: EcolesAdmin },
+  { key: "communaute", label: "Communauté", C: CommunauteAdmin },
+  { key: "reglages", label: "Réglages", C: ReglagesAdmin }
 ];
 
 export default function Admin() {
@@ -40,7 +49,8 @@ export default function Admin() {
 
   if (!ready) return null;
   return (
-    <div className="min-h-screen bg-paper">
+    <FixedLang lang="fr">
+    <div className="min-h-screen bg-paper" dir="ltr" lang="fr">
       <header className="bg-brand-950 text-white">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
           <div className="flex items-center gap-3"><Link href="/"><Logo light /></Link><span className="text-sm text-gold-300 font-semibold">Admin</span></div>
@@ -51,6 +61,7 @@ export default function Admin() {
         {!supabase ? <NotConfigured /> : !session ? <Login /> : role === null ? <p>Vérification…</p> : role !== "admin" ? <NotAdmin email={session.user.email} /> : <Dashboard session={session} />}
       </main>
     </div>
+    </FixedLang>
   );
 }
 
@@ -109,7 +120,7 @@ function Login() {
 
 
 function Dashboard({ session }) {
-  const [tab, setTab] = useState("news");
+  const [tab, setTab] = useState("accueil");
   useEffect(() => {
     const sync = () => { const h = window.location.hash.slice(1); if (TABS.some((x) => x.key === h)) setTab(h); };
     sync();
@@ -128,7 +139,7 @@ function Dashboard({ session }) {
           </button>
         ))}
       </nav>
-      <Current key={tab} session={session} />
+      <Current key={tab} session={session} go={select} />
     </>
   );
 }

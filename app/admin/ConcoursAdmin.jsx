@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../../lib/supabase";
 import { CONCOURS, UPDATED_AT, CATEGORIES, STATUS_META, statusOf } from "../../lib/concours";
 import { rowToConcours, concoursToRow } from "../../lib/content-map";
-import { schoolBySlug } from "../../lib/schools";
+import { useSchoolsBase } from "../../components/ContentProvider";
 import ConcoursRow from "../../components/ConcoursRow";
 import { slugify, revalidateSite, Msg, Field, Check, Bilingual, SchoolSelect, explain } from "./ui";
 
@@ -20,6 +20,8 @@ export default function ConcoursAdmin({ session }) {
   const [filter, setFilter] = useState("active");
   const [editing, setEditing] = useState(null);
   const [msg, setMsg] = useState("");
+  const schools = useSchoolsBase();
+  const schoolBySlug = (slug) => schools.find((s) => s.slug === slug);
 
   const load = useCallback(async () => {
     const [{ data, error }, st] = await Promise.all([
@@ -58,7 +60,7 @@ export default function ConcoursAdmin({ session }) {
 
   async function markChecked() {
     const { error } = await supabase.from("site_settings").upsert({ key: "concours_checked_at", value: todayStr() });
-    done(error ? explain(error) : "C'est noté : le site affiche « Mis à jour » à la date d'aujourd'hui.");
+    done(error ? explain(error) : "C'est noté : la page Concours indique « Dates vérifiées » aujourd'hui.");
   }
 
   async function toggleVisible(r) {
@@ -88,7 +90,7 @@ export default function ConcoursAdmin({ session }) {
         <div>
           <h1 className="text-2xl font-semibold">Concours & échéances <span className="text-ink-faint">({rows?.length ?? "…"})</span></h1>
           <p className="mt-1 text-sm text-ink-soft">
-            Affiché sur le site : « Mis à jour le {lastEdit ? fmt(lastEdit) : fmt(UPDATED_AT)} ». Cette date change quand tu modifies une échéance ou cliques sur « Tout est vérifié ».
+            Page Concours : « Dates vérifiées le {lastEdit ? fmt(lastEdit) : fmt(UPDATED_AT)} ». Cette date change quand tu modifies une échéance ou cliques sur « Tout est vérifié ». (Le « Mis à jour le » de l'accueil affiche la date du jour automatiquement.)
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

@@ -53,6 +53,23 @@ CREATE TABLE IF NOT EXISTS quizzes (
 );
 
 -- 4. Banque d'annales
+-- La migration v2 avait déjà créé une table "annales" avec d'autres colonnes
+-- (jamais utilisée par le site). On la renomme pour la garder de côté,
+-- puis on crée la bonne. Sans risque si tu relances ce fichier.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+             WHERE table_schema = 'public' AND table_name = 'annales' AND column_name = 'school_slug') THEN
+    ALTER TABLE public.annales RENAME TO annales_v2_ancienne;
+    IF EXISTS (SELECT 1 FROM pg_class WHERE relname = 'annales_pkey') THEN
+      ALTER INDEX public.annales_pkey RENAME TO annales_v2_ancienne_pkey;
+    END IF;
+    IF EXISTS (SELECT 1 FROM pg_class WHERE relname = 'annales_id_seq') THEN
+      ALTER SEQUENCE public.annales_id_seq RENAME TO annales_v2_ancienne_id_seq;
+    END IF;
+  END IF;
+END $$;
+
 CREATE TABLE IF NOT EXISTS annales (
   id          BIGSERIAL PRIMARY KEY,
   school      TEXT NOT NULL,

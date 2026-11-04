@@ -7,9 +7,9 @@ import ConcoursRow from "../../components/ConcoursRow";
 import FavButton from "../../components/FavButton";
 import { IconGoogle, IconWhatsapp, IconBell } from "../../components/Icons";
 import { daysLeft } from "../../lib/concours";
-import { useConcours } from "../../components/ContentProvider";
+import { useConcours, useSchools } from "../../components/ContentProvider";
 import { verdict, TIER_META, bacAverage } from "../../lib/scoring";
-import { schoolBySlug, formatDate } from "../../lib/format";
+import { formatDate } from "../../lib/format";
 import { useAlertPrefs, useFavorites, useGrades, useUser } from "../../lib/store";
 import { supabase } from "../../lib/supabase";
 
@@ -154,10 +154,42 @@ function Login({ onLogin }) {
 function Dashboard({ user, onLogout }) {
   const t = useT();
   const { lang } = useLang();
-  const [favs] = useFavorites();
+  const [favs, setFavs] = useFavorites();
   const [grades] = useGrades();
   const [prefs, setPrefs] = useAlertPrefs();
-  const schools = favs.map(schoolBySlug).filter(Boolean);
+  const online = !!(supabase && user.id && user.id !== "demo");
+
+  // Compte connecté : la base fait foi (préférences d'alerte) et les écoles suivies
+  // avant la connexion sont ajoutées au compte.
+  useEffect(() => {
+    if (!online) return;
+    (async () => {
+      const [{ data: profile }, { data: remoteFavs }] = await Promise.all([
+        supabase.from("profiles").select("whatsapp_optin, alert_prefs").eq("id", user.id).maybeSingle(),
+        supabase.from("favorites").select("school_slug").eq("user_id", user.id)
+      ]);
+      if (profile) setPrefs((p) => ({ ...p, ...(profile.alert_prefs || {}), whatsapp: !!profile.whatsapp_optin }));
+      const remote = (remoteFavs || []).map((f) => f.school_slug);
+      // Lecture de la valeur locale au moment de la fusion (et non au premier rendu)
+      let local = [];
+      setFavs((current) => { local = current; return [...new Set([...remote, ...current])]; });
+      const missing = local.filter((slug) => !remote.includes(slug));
+      if (missing.length) await supabase.from("favorites").upsert(missing.map((school_slug) => ({ user_id: user.id, school_slug })));
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [online, user.id]);
+
+  async function toggle(k) {
+    const next = { ...prefs, [k]: !prefs[k] };
+    setPrefs(next);
+    if (!online) return;
+    const { whatsapp, ...rest } = next;
+    const row = { alert_prefs: rest };
+    if (k === "whatsapp") Object.assign(row, { whatsapp_optin: !!whatsapp, whatsapp_optin_at: whatsapp ? new Date().toISOString() : null });
+    await supabase.from("profiles").update(row).eq("id", user.id);
+  }
+  const allSchools = useSchools();
+  const schools = favs.map((slug) => allSchools.find((s) => s.slug === slug)).filter(Boolean);
   // Échéances de mes écoles (un établissement suit les dates de son réseau) + échéances générales
   const keys = new Set(schools.map((s) => s.network || s.slug));
   const { active } = useConcours();
@@ -274,7 +306,7 @@ function Dashboard({ user, onLogout }) {
               {toggles.map((o) => (
                 <li key={o.k} className="flex items-center justify-between gap-3">
                   <span className="text-sm font-medium">{t(o)}</span>
-                  <button role="switch" aria-checked={!!prefs[o.k]} onClick={() => setPrefs((p) => ({ ...p, [o.k]: !p[o.k] }))}
+                  <button role="switch" aria-checked={!!prefs[o.k]} onClick={() => toggle(o.k)}
                     className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${prefs[o.k] ? "bg-brand-600" : "bg-line"}`}>
                     <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${prefs[o.k] ? "start-[22px]" : "start-0.5"}`} />
                   </button>

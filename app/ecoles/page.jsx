@@ -5,7 +5,8 @@ import { useSearchParams } from "next/navigation";
 import { useT } from "../../components/LangProvider";
 import SchoolCard from "../../components/SchoolCard";
 import AdSlot, { AD_SLOTS } from "../../components/AdSlot";
-import { SCHOOLS, CITIES, CITY_AR, ESTABLISHMENT_COUNT } from "../../lib/schools";
+import { CITIES as CODE_CITIES, CITY_AR } from "../../lib/schools";
+import { useSchools } from "../../components/ContentProvider";
 import { DOMAINS } from "../../lib/data";
 import { TYPE_META } from "../../lib/format";
 import { normalize } from "../../lib/search";
@@ -27,6 +28,9 @@ function SchoolsList() {
     setLimit(PAGE);
   }, [params]);
 
+  const SCHOOLS = useSchools();
+  const ESTABLISHMENT_COUNT = SCHOOLS.filter((s) => s.kind === "establishment").length;
+  const CITIES = useMemo(() => [...new Set([...CODE_CITIES, ...SCHOOLS.map((s) => s.city).filter(Boolean)])].sort((a, b) => a.localeCompare(b, "fr")), [SCHOOLS]);
   const networks = SCHOOLS.filter((s) => s.kind === "network");
   const list = useMemo(() => {
     const nq = normalize(q);
@@ -34,7 +38,7 @@ function SchoolsList() {
       .filter((s) => (domain === "all" || s.domain === domain) && (type === "all" || s.type === type) && (city === "all" || s.city === city))
       .filter((s) => !nq || normalize(`${s.acronym} ${s.fr} ${s.ar} ${s.city || ""} ${CITY_AR[s.city] || ""}`).includes(nq))
       .sort((a, b) => (a.city || "").localeCompare(b.city || "", "fr") || a.fr.localeCompare(b.fr, "fr"));
-  }, [q, domain, type, city]);
+  }, [q, domain, type, city, SCHOOLS]);
 
   return (
     <div className="max-w-6xl mx-auto px-4 pt-10 pb-6">

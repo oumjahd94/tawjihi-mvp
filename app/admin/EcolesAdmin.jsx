@@ -212,7 +212,7 @@ function EcoleEditor({ school, isNew, row, all, onCancel, onDone }) {
           </div>
           <Bilingual label="Nom complet" required fr={f.fr} ar={f.ar} onFr={set("fr")} onAr={set("ar")} />
           {isNew && (
-            <Field label="Adresse de la fiche" hint={`maslaki.ma/ecoles/${slug || autoSlug(f.acronym, f.city) || "…"}`}>
+            <Field label="Adresse de la fiche" hint={`sabili.ma/ecoles/${slug || autoSlug(f.acronym, f.city) || "…"}`}>
               <input className="input font-mono text-sm" value={slug} onChange={(e) => setSlug(slugify(e.target.value))} placeholder="générée automatiquement" />
             </Field>
           )}

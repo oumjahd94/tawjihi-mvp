@@ -30,14 +30,14 @@ html[dir="rtl"] h1, html[dir="rtl"] h2, html[dir="rtl"] h3 { letter-spacing: 0; 
 }
 
 /* Contenu des articles */
-.prose-maslaki { @apply text-[1.05rem] leading-[1.8] text-ink; }
-.prose-maslaki h2 { @apply mt-9 mb-3 text-xl font-semibold; }
-.prose-maslaki h3 { @apply mt-7 mb-2 text-lg font-semibold; }
-.prose-maslaki p { @apply my-4; }
-.prose-maslaki ul { @apply my-4 ps-6 list-disc marker:text-brand-500 space-y-1.5; }
-.prose-maslaki ol { @apply my-4 ps-6 list-decimal marker:text-brand-600 space-y-1.5; }
-.prose-maslaki strong { @apply font-semibold text-brand-900; }
-.prose-maslaki a { @apply text-brand-700 underline underline-offset-2; }
+.prose-sabili { @apply text-[1.05rem] leading-[1.8] text-ink; }
+.prose-sabili h2 { @apply mt-9 mb-3 text-xl font-semibold; }
+.prose-sabili h3 { @apply mt-7 mb-2 text-lg font-semibold; }
+.prose-sabili p { @apply my-4; }
+.prose-sabili ul { @apply my-4 ps-6 list-disc marker:text-brand-500 space-y-1.5; }
+.prose-sabili ol { @apply my-4 ps-6 list-decimal marker:text-brand-600 space-y-1.5; }
+.prose-sabili strong { @apply font-semibold text-brand-900; }
+.prose-sabili a { @apply text-brand-700 underline underline-offset-2; }
 
 .gauge-arc { transition: stroke-dasharray .9s cubic-bezier(.2,.8,.2,1); }
 @media (prefers-reduced-motion: reduce) { .gauge-arc { transition: none; } html { scroll-behavior: auto; } }

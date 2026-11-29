@@ -40,7 +40,7 @@ export default function KhatamGauge({ value = null, color = "#0E7A5A", size = 88
   );
 }
 
-// Logo Maslaki : khatam émeraude, cœur doré
+// Logo Sabili : khatam émeraude, cœur doré
 export function KhatamMark({ size = 30, color = "#0E7A5A", core = "#DDB45E" }) {
   return (
     <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden="true">

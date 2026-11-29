@@ -143,7 +143,7 @@ function Editor({ initial, session, onDone }) {
                 <button onClick={() => setPreview(!preview)} className="text-brand-700">{preview ? "Modifier" : "Aperçu"}</button>
               </div>
               {preview ? (
-                <div className="prose-maslaki rounded-xl border border-line p-4 min-h-[320px]" dangerouslySetInnerHTML={{ __html: renderMarkdown(f[body] || "") }} />
+                <div className="prose-sabili rounded-xl border border-line p-4 min-h-[320px]" dangerouslySetInnerHTML={{ __html: renderMarkdown(f[body] || "") }} />
               ) : (
                 <textarea className="input font-mono text-sm leading-relaxed" rows={16} value={f[body] || ""} onChange={set(body)}
                   placeholder={"Paragraphe…\n\n## Sous-titre\n\n- un point\n- un autre point\n\n**gras**, *italique*, [lien](https://…)"} />

@@ -79,7 +79,7 @@ function Login({ onLogin }) {
       <div className="grid md:grid-cols-2 rounded-2xl overflow-hidden shadow-lift border border-line">
         {/* Pourquoi créer un compte */}
         <div className="hero-bg text-white p-8 md:p-10 flex flex-col">
-          <h1 className="text-3xl font-semibold leading-tight">{t({ ar: "مرحبًا بك في مسلكي", fr: "Bienvenue sur Maslaki" })}</h1>
+          <h1 className="text-3xl font-semibold leading-tight">{t({ ar: "مرحبًا بك في سبيلي", fr: "Bienvenue sur Sabili" })}</h1>
           <p className="mt-3 text-white/75 leading-relaxed">{t({ ar: "حساب مجاني يكفي لتنظيم توجيهك.", fr: "Un compte gratuit pour organiser ton orientation." })}</p>
           <ul className="mt-8 grid gap-4">
             {benefits.map((b) => (

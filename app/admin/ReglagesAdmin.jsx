@@ -128,7 +128,7 @@ function AdsSection({ values, set, legalOk }) {
   useEffect(() => { setHost(window.location.hostname); }, []);
   const ownDomain = host && !/vercel\.app$|localhost|127\.0\.0\.1/.test(host);
   const steps = [
-    { ok: ownDomain, text: ownDomain ? `Domaine : ${host}` : "Site sur ton propre domaine (ex. maslaki.ma). AdSense refuse les adresses en .vercel.app." },
+    { ok: ownDomain, text: ownDomain ? `Domaine : ${host}` : "Site sur ton propre domaine (ex. sabili.ma). AdSense refuse les adresses en .vercel.app." },
     { ok: legalOk, text: "Informations légales complétées (section ci-dessus)." },
     { ok: !!(values.google_site_verification || "").trim(), text: "Site validé dans Google Search Console et sitemap envoyé (/sitemap.xml) : Google indexe tes pages, ce qui aide l'examen AdSense." },
     { ok: isValidClient(client), text: "ID éditeur renseigné : il ajoute le code de validation sur toutes les pages et remplit /ads.txt." },

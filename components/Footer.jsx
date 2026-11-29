@@ -16,7 +16,7 @@ const COLS = [
     { href: "/preparation", fr: "Annales & quiz", ar: "امتحانات وكويزات" },
     { href: "/communaute", fr: "Communauté", ar: "المجتمع" },
     { href: "/espace", fr: "Mon espace", ar: "فضائي" }] },
-  { title: { fr: "Maslaki", ar: "مسلكي" }, links: [
+  { title: { fr: "Sabili", ar: "سبيلي" }, links: [
     { href: "/a-propos", fr: "À propos", ar: "من نحن" },
     { href: "/contact", fr: "Contact", ar: "اتصل بنا" },
     { href: "/confidentialite", fr: "Confidentialité", ar: "سياسة الخصوصية" },
@@ -53,7 +53,7 @@ export default function Footer() {
       </div>
       <div className="border-t border-white/10">
         <div className="max-w-6xl mx-auto px-4 py-5 flex flex-wrap items-center justify-between gap-3 text-xs text-white/50">
-          <p>© {new Date().getFullYear()} Maslaki</p>
+          <p>© {new Date().getFullYear()} Sabili</p>
           {ads.enabled && <button onClick={cookies} className="hover:text-white transition-colors">{t({ ar: "إعدادات ملفات تعريف الارتباط", fr: "Gérer les cookies" })}</button>}
         </div>
       </div>

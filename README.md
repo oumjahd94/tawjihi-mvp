@@ -1,4 +1,4 @@
-# Maslaki — مسلكي · Orientation après le bac au Maroc
+# Sabili — سبيلي · Orientation après le bac au Maroc
 
 Stack : **Next.js 14 + TailwindCSS + Supabase + Vercel**. Arabe par défaut (RTL), bilingue AR/FR.
 Fonctionne en **mode démo sans Supabase** (actualités de départ, favoris et notes dans le navigateur).
@@ -49,17 +49,17 @@ Tout se fait depuis **`/admin`** (en français), sans toucher au code :
 - `/api/alerts` chaque matin : alertes WhatsApp (ouverture, J-7, veille) aux élèves qui suivent l'école et ont activé les alertes.
 - Ajoute la variable **`CRON_SECRET`** sur Vercel (une longue chaîne aléatoire) : sans elle, ces tâches refusent de s'exécuter. Les alertes demandent en plus `SUPABASE_SERVICE_ROLE_KEY`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE`.
 
-## Nom de domaine (www.maslaki.ma)
+## Nom de domaine (www.sabili.ma)
 1. Achète le domaine chez un registrar agréé ANRT (copie de CIN demandée pour un particulier).
-2. Vercel > Settings > Domains : ajoute `www.maslaki.ma` puis `maslaki.ma` (choisis « Redirect to www.maslaki.ma »).
+2. Vercel > Settings > Domains : ajoute `www.sabili.ma` puis `sabili.ma` (choisis « Redirect to www.sabili.ma »).
 3. Chez le registrar, zone DNS : enregistrement **A** `@` → valeur donnée par Vercel (souvent `76.76.21.21`), **CNAME** `www` → valeur donnée par Vercel (souvent `cname.vercel-dns.com`).
-4. Quand Vercel affiche « Valid Configuration » et que https://www.maslaki.ma s'ouvre : ajoute la variable **`NEXT_PUBLIC_SITE_URL`** = `https://www.maslaki.ma` (Config, Production) puis Redeploy. L'adresse `.vercel.app` redirige alors vers le domaine. ⚠️ Pas avant : le site deviendrait inaccessible.
-5. Supabase > Authentication > URL Configuration : Site URL = `https://www.maslaki.ma`, et ajoute-la aux Redirect URLs.
+4. Quand Vercel affiche « Valid Configuration » et que https://www.sabili.ma s'ouvre : ajoute la variable **`NEXT_PUBLIC_SITE_URL`** = `https://www.sabili.ma` (Config, Production) puis Redeploy. L'adresse `.vercel.app` redirige alors vers le domaine. ⚠️ Pas avant : le site deviendrait inaccessible.
+5. Supabase > Authentication > URL Configuration : Site URL = `https://www.sabili.ma`, et ajoute-la aux Redirect URLs.
 6. Google Search Console : propriété « Domaine » validée par un enregistrement TXT, puis envoie `/sitemap.xml`.
 
 ## Google AdSense (revenus publicitaires)
 Tout se règle dans **/admin > Réglages > Publicité**, sans redéploiement. Les variables `NEXT_PUBLIC_ADSENSE_*` de Vercel restent possibles en secours.
-1. Mets le site sur **ton propre domaine** (ex. maslaki.ma). AdSense refuse les adresses en `.vercel.app`.
+1. Mets le site sur **ton propre domaine** (ex. sabili.ma). AdSense refuse les adresses en `.vercel.app`.
 2. Complète les informations légales (Réglages).
 3. Inscris-toi sur adsense.google.com, puis colle ton **ID éditeur** (`ca-pub-…`) dans Réglages. Le site ajoute alors le meta de validation et le script sur toutes les pages, et remplit `/ads.txt`.
 4. Dans AdSense : « Sites » > ajoute le domaine > valide avec le meta ou ads.txt > demande l'examen (quelques jours à quelques semaines).

@@ -26,7 +26,7 @@ export default function ArticleView({ n, html, related }) {
           <img src={n.cover_url} alt="" className="mt-6 w-full rounded-xl2 border border-line object-cover max-h-[420px]" />
         )}
         <div className="mt-6 h-px bg-line" />
-        <div className="prose-maslaki mt-2" dangerouslySetInnerHTML={{ __html: html[lang] || html.fr }} />
+        <div className="prose-sabili mt-2" dangerouslySetInnerHTML={{ __html: html[lang] || html.fr }} />
         <AdSlot name="article" className="mt-8" />
         {n.source_url && (
           <p className="mt-8 text-sm text-ink-soft">

@@ -9,9 +9,9 @@ import { adsConfig } from "../lib/ads";
 
 export const metadata = {
   metadataBase: new URL(SITE.url),
-  title: { default: "Maslaki — Orientation après le bac au Maroc | مسلكي", template: "%s | Maslaki" },
-  description: "Toutes les écoles du Maroc, les seuils 2026, les concours en cours, les actualités de l'orientation et un simulateur gratuit. مسلكي: التوجيه بعد الباك.",
-  openGraph: { siteName: "Maslaki", locale: "fr_MA", alternateLocale: ["ar_MA"], type: "website" }
+  title: { default: "Sabili — Orientation après le bac au Maroc | سبيلي", template: "%s | Sabili" },
+  description: "Toutes les écoles du Maroc, les seuils 2026, les concours en cours, les actualités de l'orientation et un simulateur gratuit. سبيلي: التوجيه بعد الباك.",
+  openGraph: { siteName: "Sabili", locale: "fr_MA", alternateLocale: ["ar_MA"], type: "website" }
 };
 
 export const viewport = { themeColor: "#06372A" };

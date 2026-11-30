@@ -45,8 +45,8 @@ export default function HomeView({ news }) {
               {t({ ar: "محدّث في", fr: "Mis à jour le" })} {formatDate(today, lang, { day: "numeric", month: "long" })}
             </p>
             <h1 className="mt-6 text-[2.5rem] leading-[1.1] md:text-6xl md:leading-[1.05] font-semibold">
-              {t({ ar: "مسلكك بعد الباك", fr: "Ton chemin après le bac" })}{" "}
-              <span className="text-gold-400">{t({ ar: "يبدأ من هنا.", fr: "commence ici." })}</span>
+              {t({ ar: "بعد الباك، اختر سبيلك", fr: "Après le bac, choisis ta voie" })}{" "}
+              <span className="text-gold-400">{t({ ar: "بكل وضوح.", fr: "en toute clarté." })}</span>
             </h1>
             <p className="mt-5 text-lg text-white/75 max-w-xl leading-relaxed">
               {t({

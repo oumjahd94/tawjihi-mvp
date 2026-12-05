@@ -1,6 +1,7 @@
 import "./globals.css";
 import { LangProvider } from "../components/LangProvider";
 import Nav from "../components/Nav";
+import AuthSync from "../components/AuthSync";
 import Footer from "../components/Footer";
 import { SITE } from "../lib/site";
 import { ContentProvider } from "../components/ContentProvider";
@@ -42,6 +43,7 @@ export default async function RootLayout({ children }) {
       <body className="font-sans min-h-screen flex flex-col">
         <LangProvider>
           <ContentProvider value={content}>
+            <AuthSync />
             <Nav />
             <main className="flex-1">{children}</main>
             <Footer />

@@ -49,6 +49,19 @@ Tout se fait depuis **`/admin`** (en français), sans toucher au code :
 - `/api/alerts` chaque matin : alertes WhatsApp (ouverture, J-7, veille) aux élèves qui suivent l'école et ont activé les alertes.
 - Ajoute la variable **`CRON_SECRET`** sur Vercel (une longue chaîne aléatoire) : sans elle, ces tâches refusent de s'exécuter. Les alertes demandent en plus `SUPABASE_SERVICE_ROLE_KEY`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE`.
 
+## Connexion des élèves (/espace)
+La page n'affiche que les méthodes **activées dans Supabase** (Authentication > Sign In / Providers).
+1. **SQL** : exécuter `supabase/migration_v6_comptes.sql` (suppression de compte par l'élève).
+2. **URL** : Authentication > URL Configuration : *Site URL* = adresse du site ; *Redirect URLs* : `https://maslaki.vercel.app/**` et `http://localhost:3000/**` (ajouter plus tard `https://www.sabili.ma/**`).
+3. **Code par email** (gratuit, conseillé) :
+   - Le serveur d'email intégré de Supabase n'envoie qu'aux membres de l'équipe : brancher un SMTP (ex. Brevo, 300 emails/jour gratuits) dans Authentication > Emails > SMTP Settings.
+   - Coller `supabase/email-templates/code-connexion.html` dans les modèles **Magic Link** et **Confirm signup**.
+4. **Google** :
+   - console.cloud.google.com > nouveau projet > *Écran de consentement OAuth* (Externe, nom « Sabili », email de contact) puis **Publier l'application**.
+   - *Identifiants* > ID client OAuth (Application Web) > URI de redirection autorisée : `https://ypltezgkcrtnusngdltr.supabase.co/auth/v1/callback`.
+   - Copier Client ID + Client secret dans Supabase > Sign In / Providers > Google > Enable.
+5. **WhatsApp** (facultatif, payant) : Supabase > Providers > Phone avec Twilio (canal WhatsApp). Tant qu'il n'est pas activé, le bouton n'apparaît pas.
+
 ## Nom de domaine (www.sabili.ma)
 1. Achète le domaine chez un registrar agréé ANRT (copie de CIN demandée pour un particulier).
 2. Vercel > Settings > Domains : ajoute `www.sabili.ma` puis `sabili.ma` (choisis « Redirect to www.sabili.ma »).

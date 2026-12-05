@@ -1,77 +1,133 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useLang, useT } from "../../components/LangProvider";
 import { VerdictGauge } from "../../components/KhatamGauge";
 import ConcoursRow from "../../components/ConcoursRow";
 import FavButton from "../../components/FavButton";
-import { IconGoogle, IconWhatsapp, IconBell } from "../../components/Icons";
+import { IconGoogle, IconWhatsapp, IconBell, IconMail } from "../../components/Icons";
 import { daysLeft } from "../../lib/concours";
 import { useConcours, useSchools } from "../../components/ContentProvider";
 import { verdict, TIER_META, bacAverage } from "../../lib/scoring";
 import { formatDate } from "../../lib/format";
 import { useAlertPrefs, useFavorites, useGrades, useUser } from "../../lib/store";
 import { supabase } from "../../lib/supabase";
+import { authMethods, authError, urlAuthError, moroccanPhone, toUser } from "../../lib/auth";
 
 export default function Espace() {
   const [user, setUser] = useUser();
+  const [ready, setReady] = useState(!supabase);
 
-  // Avec Supabase : on récupère la vraie session (retour de Google OAuth, etc.)
+  // La session est synchronisée par <AuthSync /> ; on attend juste la première lecture
+  // pour ne pas afficher le formulaire une fraction de seconde à un élève déjà connecté.
   useEffect(() => {
     if (!supabase) return;
     supabase.auth.getSession().then(({ data }) => {
-      const u = data.session?.user;
-      if (u) setUser({ id: u.id, name: u.user_metadata?.full_name || u.phone || u.email, via: u.app_metadata?.provider || "phone" });
+      if (data.session?.user) setUser(toUser(data.session.user));
+      setReady(true);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return user ? <Dashboard user={user} onLogout={async () => { if (supabase) await supabase.auth.signOut(); setUser(null); }} /> : <Login onLogin={setUser} />;
+  async function logout() {
+    if (supabase) await supabase.auth.signOut();
+    setUser(null);
+  }
+
+  if (!ready) return <div className="max-w-5xl mx-auto px-4 py-24"><div className="h-80 rounded-2xl bg-white animate-pulse" /></div>;
+  return user ? <Dashboard user={user} onLogout={logout} /> : <Login onLogin={setUser} />;
 }
 
-/* ---------------- CONNEXION EN 2 CLICS ---------------- */
+/* ---------------- CONNEXION ---------------- */
+const RESEND_AFTER = 60; // secondes avant de pouvoir redemander un code
+
 function Login({ onLogin }) {
   const t = useT();
+  const [methods, setMethods] = useState(null);
   const [step, setStep] = useState("choose"); // choose | phone | code
+  const [channel, setChannel] = useState("email"); // email | phone
+  const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const fullPhone = "+212" + phone.replace(/\D/g, "").replace(/^0/, "");
+  const [wait, setWait] = useState(0);
+  const codeRef = useRef(null);
+
+  useEffect(() => {
+    authMethods().then(setMethods);
+    const e = urlAuthError();
+    if (e) setError(authError(e, t));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (wait <= 0) return;
+    const id = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(id);
+  }, [wait]);
+  useEffect(() => { if (step === "code") codeRef.current?.focus(); }, [step]);
+
+  const fullPhone = moroccanPhone(phone);
+  const cleanEmail = email.trim().toLowerCase();
+  const back = () => { setStep("choose"); setError(""); setCode(""); };
 
   async function google() {
+    setError("");
     if (!supabase) return onLogin({ id: "demo", name: "Élève démo", via: "google" });
-    await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin + "/espace" } });
+    setBusy(true);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin + "/espace", queryParams: { prompt: "select_account" } }
+    });
+    if (error) { setBusy(false); setError(authError(error, t)); }
   }
 
-  async function sendCode() {
+  async function sendEmail(e) {
+    e?.preventDefault();
     setError("");
-    if (fullPhone.length !== 13) return setError(t({ ar: "رقم غير صحيح (مثال: 0612345678)", fr: "Numéro invalide (ex. 0612345678)" }));
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail)) return setError(t({ ar: "عنوان البريد غير صحيح.", fr: "Adresse email invalide." }));
+    setBusy(true);
+    if (supabase) {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: cleanEmail,
+        options: { shouldCreateUser: true, emailRedirectTo: window.location.origin + "/espace" }
+      });
+      if (error) { setBusy(false); return setError(authError(error, t)); }
+    }
+    setBusy(false); setChannel("email"); setCode(""); setWait(RESEND_AFTER); setStep("code");
+  }
+
+  async function sendPhone(e) {
+    e?.preventDefault();
+    setError("");
+    if (!fullPhone) return setError(t({ ar: "رقم غير صحيح (مثال: 0612345678)", fr: "Numéro invalide (ex. 06 12 34 56 78)" }));
     setBusy(true);
     if (supabase) {
       const { error } = await supabase.auth.signInWithOtp({ phone: fullPhone, options: { channel: "whatsapp" } });
-      if (error) { setBusy(false); return setError(error.message); }
+      if (error) { setBusy(false); return setError(authError(error, t)); }
     }
-    setBusy(false);
-    setStep("code");
+    setBusy(false); setChannel("phone"); setCode(""); setWait(RESEND_AFTER); setStep("code");
   }
 
-  async function verify() {
+  async function verify(e) {
+    e?.preventDefault();
     setError("");
-    if (code.length !== 6) return setError(t({ ar: "الرمز يتكون من 6 أرقام", fr: "Le code fait 6 chiffres" }));
-    if (!supabase) return onLogin({ id: "demo", name: fullPhone, via: "whatsapp", phone: fullPhone });
+    if (code.length < 6) return setError(t({ ar: "أدخل الرمز كاملًا.", fr: "Entre le code complet." }));
+    if (!supabase) return onLogin({ id: "demo", name: channel === "email" ? cleanEmail.split("@")[0] : fullPhone, via: channel, phone: channel === "phone" ? fullPhone : null });
     setBusy(true);
-    const { data, error } = await supabase.auth.verifyOtp({ phone: fullPhone, token: code, type: "sms" });
+    const { data, error } = channel === "email"
+      ? await supabase.auth.verifyOtp({ email: cleanEmail, token: code, type: "email" })
+      : await supabase.auth.verifyOtp({ phone: fullPhone, token: code, type: "sms" });
     setBusy(false);
-    if (error) return setError(error.message);
-    onLogin({ id: data.user.id, name: fullPhone, via: "whatsapp", phone: fullPhone });
+    if (error) return setError(authError(error, t));
+    onLogin(toUser(data.user));
   }
 
   const benefits = [
     { ar: "تابع المدارس التي تهمك في مكان واحد", fr: "Suis les écoles qui t'intéressent, au même endroit" },
     { ar: "رزنامة شخصية بمواعيد مدارسك فقط", fr: "Un calendrier perso avec les dates de TES écoles" },
-    { ar: "تنبيه واتساب قبل كل أجل (اختياري)", fr: "Une alerte WhatsApp avant chaque date limite (si tu le souhaites)" },
-    { ar: "احتفظ بنقطك ونتائج المحاكي", fr: "Tes notes et résultats du simulateur sauvegardés" }
+    { ar: "تنبيه قبل كل أجل (اختياري)", fr: "Une alerte avant chaque date limite (si tu le souhaites)" },
+    { ar: "احتفظ بنقطك ونتائج المحاكي على كل أجهزتك", fr: "Tes notes et écoles retrouvées sur tous tes appareils" }
   ];
 
   return (
@@ -95,45 +151,72 @@ function Login({ onLogin }) {
         {/* Connexion */}
         <div className="bg-white p-8 md:p-10 flex flex-col justify-center">
           <h2 className="text-2xl font-semibold">{t({ ar: "تسجيل الدخول أو إنشاء حساب", fr: "Se connecter ou créer un compte" })}</h2>
-          <p className="mt-1 text-sm text-ink-soft">{t({ ar: "في نقرتين، بدون كلمة مرور.", fr: "En 2 clics, sans mot de passe." })}</p>
+          <p className="mt-1 text-sm text-ink-soft">{t({ ar: "بدون كلمة مرور. نفس الخطوات للحساب الجديد.", fr: "Sans mot de passe. Mêmes étapes si tu n'as pas encore de compte." })}</p>
 
           <div className="mt-7">
-            {step === "choose" && (
+            {step === "choose" && !methods && <div className="grid gap-3">{[0, 1].map((i) => <div key={i} className="h-12 rounded-xl bg-paper animate-pulse" />)}</div>}
+
+            {step === "choose" && methods && (
               <div className="grid gap-3">
-                <button onClick={google} className="btn-ghost w-full !py-3.5"><IconGoogle /> {t({ ar: "المتابعة مع Google", fr: "Continuer avec Google" })}</button>
-                <button onClick={() => setStep("phone")} className="btn w-full !py-3.5 bg-[#25D366] text-white hover:brightness-95">
-                  <IconWhatsapp /> {t({ ar: "المتابعة عبر واتساب", fr: "Continuer avec WhatsApp" })}
-                </button>
+                {methods.google && (
+                  <button onClick={google} disabled={busy} className="btn-ghost w-full !py-3.5"><IconGoogle /> {t({ ar: "المتابعة مع Google", fr: "Continuer avec Google" })}</button>
+                )}
+                {methods.google && methods.email && (
+                  <div className="flex items-center gap-3 text-xs font-semibold text-ink-faint"><span className="h-px flex-1 bg-line" />{t({ ar: "أو", fr: "ou" })}<span className="h-px flex-1 bg-line" /></div>
+                )}
+                {methods.email && (
+                  <form onSubmit={sendEmail} className="grid gap-2">
+                    <label htmlFor="email" className="text-sm font-semibold">{t({ ar: "بريدك الإلكتروني", fr: "Ton adresse email" })}</label>
+                    <input id="email" type="email" dir="ltr" className="input" autoComplete="email" inputMode="email" placeholder="prenom@gmail.com"
+                      value={email} onChange={(e) => setEmail(e.target.value)} />
+                    <button disabled={busy} className="btn-primary w-full !py-3.5"><IconMail width={18} height={18} /> {busy ? t({ ar: "جارٍ الإرسال…", fr: "Envoi…" }) : t({ ar: "توصل برمز الدخول", fr: "Recevoir un code par email" })}</button>
+                  </form>
+                )}
+                {methods.phone && (
+                  <button onClick={() => { setStep("phone"); setError(""); }} className="btn w-full !py-3.5 bg-[#25D366] text-white hover:brightness-95">
+                    <IconWhatsapp /> {t({ ar: "المتابعة عبر واتساب", fr: "Continuer avec WhatsApp" })}
+                  </button>
+                )}
+                {!methods.google && !methods.email && !methods.phone && (
+                  <p className="rounded-xl bg-paper p-4 text-sm text-ink-soft">{t({ ar: "تسجيل الدخول غير متاح مؤقتًا.", fr: "La connexion est momentanément indisponible." })}</p>
+                )}
               </div>
             )}
 
             {step === "phone" && (
-              <div>
+              <form onSubmit={sendPhone}>
                 <label className="text-sm font-semibold" htmlFor="phone">{t({ ar: "رقم هاتفك", fr: "Ton numéro" })}</label>
                 <div className="mt-1.5 flex gap-2" dir="ltr">
                   <span className="input !w-auto font-semibold text-ink-soft">+212</span>
                   <input id="phone" className="input" inputMode="tel" autoComplete="tel-national" placeholder="6 12 34 56 78" value={phone} onChange={(e) => setPhone(e.target.value)} />
                 </div>
-                <button onClick={sendCode} disabled={busy} className="btn w-full mt-4 bg-[#25D366] text-white">
+                <button disabled={busy} className="btn w-full mt-4 bg-[#25D366] text-white">
                   {t({ ar: "أرسل الرمز على واتساب", fr: "Recevoir le code sur WhatsApp" })}
                 </button>
-              </div>
+              </form>
             )}
 
             {step === "code" && (
-              <div>
-                <label className="text-sm font-semibold" htmlFor="code">{t({ ar: "الرمز المرسل إلى", fr: "Code envoyé au" })} <span dir="ltr">{fullPhone}</span></label>
-                <input id="code" className="input mt-1.5 text-center text-2xl tracking-[.5em] font-bold" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
-                  value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="••••••" />
-                <button onClick={verify} disabled={busy} className="btn-primary w-full mt-4">{t({ ar: "تأكيد", fr: "Valider" })}</button>
+              <form onSubmit={verify}>
+                <p className="text-sm">
+                  {t({ ar: "أرسلنا رمزًا إلى", fr: "Code envoyé à" })} <b dir="ltr">{channel === "email" ? cleanEmail : fullPhone}</b>
+                </p>
+                {channel === "email" && <p className="mt-1 text-xs text-ink-faint">{t({ ar: "تحقق أيضًا من مجلد الرسائل غير المرغوب فيها. يمكنك أيضًا الضغط على الرابط داخل الرسالة.", fr: "Pense à regarder dans les spams. Tu peux aussi cliquer sur le lien dans l'email." })}</p>}
+                <input ref={codeRef} id="code" className="input mt-3 text-center text-2xl tracking-[.4em] font-bold" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={10}
+                  aria-label={t({ ar: "الرمز", fr: "Code" })} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="••••••" />
+                <button disabled={busy} className="btn-primary w-full mt-4">{busy ? t({ ar: "جارٍ التحقق…", fr: "Vérification…" }) : t({ ar: "تأكيد", fr: "Valider" })}</button>
+                <button type="button" disabled={wait > 0 || busy} onClick={channel === "email" ? sendEmail : sendPhone}
+                  className="mt-3 w-full text-sm font-semibold text-brand-700 disabled:text-ink-faint">
+                  {wait > 0 ? t({ ar: `إعادة الإرسال بعد ${wait} ث`, fr: `Renvoyer le code dans ${wait} s` }) : t({ ar: "إعادة إرسال الرمز", fr: "Renvoyer le code" })}
+                </button>
                 {!supabase && <p className="mt-2 text-xs text-ink-faint text-center">{t({ ar: "وضع تجريبي: أي 6 أرقام", fr: "Mode démo : n'importe quels 6 chiffres" })}</p>}
-              </div>
+              </form>
             )}
 
-            {error && <p className="mt-3 text-sm font-semibold text-coral">{error}</p>}
+            {error && <p role="alert" className="mt-3 text-sm font-semibold text-coral">{error}</p>}
             {step !== "choose" && (
-              <button onClick={() => { setStep("choose"); setError(""); }} className="mt-4 text-sm font-semibold text-ink-soft hover:text-ink">
-                {t({ ar: "رجوع", fr: "Retour" })}
+              <button onClick={back} className="mt-4 text-sm font-semibold text-ink-soft hover:text-ink">
+                {step === "code" && channel === "email" ? t({ ar: "تغيير البريد", fr: "Changer d'adresse email" }) : t({ ar: "رجوع", fr: "Retour" })}
               </button>
             )}
           </div>
@@ -158,6 +241,8 @@ function Dashboard({ user, onLogout }) {
   const [grades] = useGrades();
   const [prefs, setPrefs] = useAlertPrefs();
   const online = !!(supabase && user.id && user.id !== "demo");
+  const [phone, setPhone] = useState(user.phone || null); // numéro qui recevra les alertes WhatsApp
+  const [phoneMsg, setPhoneMsg] = useState("");
 
   // Compte connecté : la base fait foi (préférences d'alerte) et les écoles suivies
   // avant la connexion sont ajoutées au compte.
@@ -165,10 +250,13 @@ function Dashboard({ user, onLogout }) {
     if (!online) return;
     (async () => {
       const [{ data: profile }, { data: remoteFavs }] = await Promise.all([
-        supabase.from("profiles").select("whatsapp_optin, alert_prefs").eq("id", user.id).maybeSingle(),
+        supabase.from("profiles").select("phone, whatsapp_optin, alert_prefs").eq("id", user.id).maybeSingle(),
         supabase.from("favorites").select("school_slug").eq("user_id", user.id)
       ]);
-      if (profile) setPrefs((p) => ({ ...p, ...(profile.alert_prefs || {}), whatsapp: !!profile.whatsapp_optin }));
+      if (profile) {
+        setPrefs((p) => ({ ...p, ...(profile.alert_prefs || {}), whatsapp: !!(profile.whatsapp_optin && profile.phone) }));
+        if (profile.phone) setPhone(profile.phone.startsWith("+") ? profile.phone : "+" + profile.phone);
+      }
       const remote = (remoteFavs || []).map((f) => f.school_slug);
       // Lecture de la valeur locale au moment de la fusion (et non au premier rendu)
       let local = [];
@@ -180,6 +268,9 @@ function Dashboard({ user, onLogout }) {
   }, [online, user.id]);
 
   async function toggle(k) {
+    if (k === "whatsapp" && !prefs.whatsapp && !phone) {
+      return setPhoneMsg(t({ ar: "أضف رقم واتساب أولًا.", fr: "Ajoute d'abord ton numéro WhatsApp ci-dessous." }));
+    }
     const next = { ...prefs, [k]: !prefs[k] };
     setPrefs(next);
     if (!online) return;
@@ -207,7 +298,6 @@ function Dashboard({ user, onLogout }) {
 
   const toggles = [
     { k: "whatsapp", ar: "تنبيهات واتساب", fr: "Alertes WhatsApp" },
-    { k: "sms", ar: "رسائل SMS", fr: "SMS" },
     { k: "opening", ar: "عند فتح التسجيل", fr: "À l'ouverture des inscriptions" },
     { k: "j7", ar: "7 أيام قبل الأجل", fr: "7 jours avant la clôture" },
     { k: "j1", ar: "يوم قبل الأجل", fr: "La veille de la clôture" }
@@ -219,6 +309,11 @@ function Dashboard({ user, onLogout }) {
         <div>
           <p className="eyebrow">{t({ ar: "فضائي", fr: "Mon espace" })}</p>
           <h1 className="mt-1 text-3xl font-bold">{t({ ar: "مرحبًا", fr: "Salut" })} {user.name?.split(" ")[0]} 👋</h1>
+          {(user.email || user.phone) && (
+            <p className="mt-1 text-sm text-ink-soft">
+              {t({ ar: "متصل عبر", fr: "Connecté via" })} {user.via === "google" ? "Google" : user.via === "phone" ? "WhatsApp" : "email"} · <span dir="ltr">{user.email || user.phone}</span>
+            </p>
+          )}
         </div>
         <button onClick={onLogout} className="text-sm font-semibold text-ink-soft hover:text-coral">{t({ ar: "تسجيل الخروج", fr: "Se déconnecter" })}</button>
       </div>
@@ -313,14 +408,104 @@ function Dashboard({ user, onLogout }) {
                 </li>
               ))}
             </ul>
-            <p className="mt-4 text-xs text-ink-faint leading-relaxed">
-              {user.via === "whatsapp"
-                ? t({ ar: "سنراسلك على", fr: "On t'écrira au" }) + " " + (user.phone || "")
-                : t({ ar: "أضف رقمك عبر تسجيل الدخول بواتساب لتلقي التنبيهات.", fr: "Connecte-toi avec WhatsApp pour recevoir les alertes sur ton téléphone." })}
-            </p>
+            <PhoneForAlerts t={t} online={online} userId={user.id} phone={phone} msg={phoneMsg}
+              onSaved={(p) => { setPhone(p); setPhoneMsg(""); if (!p) setPrefs((x) => ({ ...x, whatsapp: false })); }} />
           </section>
+          {online && <DeleteAccount t={t} onDone={onLogout} />}
         </aside>
       </div>
+    </div>
+  );
+}
+
+/* Numéro WhatsApp pour les alertes (comptes Google / email, ou changement de numéro) */
+function PhoneForAlerts({ t, online, userId, phone, msg, onSaved }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function save(e) {
+    e.preventDefault();
+    const p = moroccanPhone(value);
+    if (!p) return setErr(t({ ar: "رقم غير صحيح (مثال: 0612345678)", fr: "Numéro invalide (ex. 06 12 34 56 78)" }));
+    setBusy(true); setErr("");
+    if (online) {
+      const { error } = await supabase.from("profiles").update({ phone: p }).eq("id", userId);
+      if (error) { setBusy(false); return setErr(t({ ar: "تعذر الحفظ، أعد المحاولة.", fr: "Impossible d'enregistrer, réessaie." })); }
+    }
+    setBusy(false); setEditing(false); setValue(""); onSaved(p);
+  }
+  async function remove() {
+    if (online) await supabase.from("profiles").update({ phone: null, whatsapp_optin: false, whatsapp_optin_at: null }).eq("id", userId);
+    onSaved(null);
+  }
+
+  if (!editing) {
+    return (
+      <div className="mt-4 rounded-xl bg-paper p-3 text-xs leading-relaxed">
+        {phone ? (
+          <>
+            <p className="text-ink-soft">{t({ ar: "التنبيهات على واتساب إلى", fr: "Alertes WhatsApp envoyées au" })} <b dir="ltr" className="text-ink">{phone}</b></p>
+            <div className="mt-1.5 flex gap-4 font-semibold">
+              <button onClick={() => setEditing(true)} className="text-brand-700">{t({ ar: "تغيير", fr: "Changer" })}</button>
+              <button onClick={remove} className="text-ink-soft hover:text-coral">{t({ ar: "حذف", fr: "Retirer" })}</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="text-ink-soft">{t({ ar: "أضف رقمك لتصلك التنبيهات على واتساب.", fr: "Ajoute ton numéro pour recevoir les alertes sur WhatsApp." })}</p>
+            <button onClick={() => setEditing(true)} className="mt-1.5 font-semibold text-brand-700">+ {t({ ar: "إضافة رقم واتساب", fr: "Ajouter mon numéro WhatsApp" })}</button>
+          </>
+        )}
+        {msg && <p className="mt-1.5 font-semibold text-coral">{msg}</p>}
+      </div>
+    );
+  }
+  return (
+    <form onSubmit={save} className="mt-4 rounded-xl bg-paper p-3">
+      <div className="flex gap-2" dir="ltr">
+        <span className="input !w-auto !py-2 text-sm font-semibold text-ink-soft">+212</span>
+        <input className="input !py-2 text-sm" inputMode="tel" autoComplete="tel-national" placeholder="6 12 34 56 78" autoFocus value={value} onChange={(e) => setValue(e.target.value)} />
+      </div>
+      <p className="mt-2 text-[11px] text-ink-faint leading-relaxed">{t({ ar: "رقمك يستعمل فقط للتنبيهات التي تختارها، ويمكنك حذفه في أي وقت.", fr: "Ton numéro sert uniquement aux alertes que tu choisis. Tu peux le retirer à tout moment." })}</p>
+      {err && <p className="mt-1 text-xs font-semibold text-coral">{err}</p>}
+      <div className="mt-2 flex gap-3 text-sm font-semibold">
+        <button disabled={busy} className="text-brand-700">{t({ ar: "حفظ", fr: "Enregistrer" })}</button>
+        <button type="button" onClick={() => { setEditing(false); setErr(""); }} className="text-ink-soft">{t({ ar: "إلغاء", fr: "Annuler" })}</button>
+      </div>
+    </form>
+  );
+}
+
+/* Suppression du compte (droit à l'effacement, loi 09-08) */
+function DeleteAccount({ t, onDone }) {
+  const [step, setStep] = useState(0);
+  const [err, setErr] = useState("");
+  async function confirmDelete() {
+    setErr("");
+    const { error } = await supabase.rpc("delete_my_account");
+    if (error) return setErr(/function|schema cache/i.test(error.message)
+      ? t({ ar: "الحذف غير متاح بعد. راسلنا عبر صفحة الاتصال.", fr: "Suppression pas encore disponible. Écris-nous via la page Contact." })
+      : error.message);
+    try { ["user", "favorites", "grades", "alerts"].forEach((k) => window.localStorage.removeItem("tw:" + k)); } catch {}
+    onDone();
+  }
+  return (
+    <div className="px-1 text-xs">
+      {step === 0 ? (
+        <button onClick={() => setStep(1)} className="font-semibold text-ink-faint hover:text-coral">{t({ ar: "حذف حسابي", fr: "Supprimer mon compte" })}</button>
+      ) : (
+        <div className="card p-4 border-coral/40">
+          <p className="font-semibold">{t({ ar: "حذف الحساب نهائيًا؟", fr: "Supprimer définitivement ton compte ?" })}</p>
+          <p className="mt-1 text-ink-soft">{t({ ar: "ستحذف مدارسك المتابعة وتنبيهاتك ورقمك. لا يمكن التراجع.", fr: "Tes écoles suivies, tes alertes et ton numéro seront effacés. C'est irréversible." })}</p>
+          {err && <p className="mt-2 font-semibold text-coral">{err}</p>}
+          <div className="mt-3 flex gap-4 font-semibold">
+            <button onClick={confirmDelete} className="text-coral">{t({ ar: "نعم، احذف", fr: "Oui, supprimer" })}</button>
+            <button onClick={() => setStep(0)} className="text-ink-soft">{t({ ar: "إلغاء", fr: "Annuler" })}</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
